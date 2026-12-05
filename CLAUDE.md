@@ -25,6 +25,7 @@ Browserspiel (3D, Fortnite-ähnlich, aber eigener Name und eigene Optik). Alles 
 - Google Cloud Projekt `sturminsel`, App „Sturminsel Royale“, Status „In Produktion“. Branding verlinkt Startseite und https://sturminselroyale.de/datenschutz.html (Seite muss existieren!).
 - Spielstand: localStorage bleibt, bei Anmeldung wird mit dem Server abgeglichen (Zähler: Maximum, Rekorde: bester Wert).
 - Im claude.ai-Artifact und als lokale Datei ist das Konto-Menü ausgeblendet (kein Server).
+- Rangliste: Knopf „Rangliste“ im Menü, Server `GET /api/rangliste?nach=siege|abschuesse|punkte|schnell` (öffentlich, beste 50 + eigener Platz). Werte kommen aus `progress.data`; unplausible Spielstände (mehr Siege als Runden, mehr als 40 Abschüsse pro Runde) werden ausgefiltert. Ohne Server zeigt sie nur die eigenen Werte vom Gerät.
 - Lokal testen mit Server: `.claude/launch.json` → `sturminsel-worker` (wrangler dev, Port 8787).
 
 ## Ablauf bei Änderungen

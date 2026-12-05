@@ -173,6 +173,48 @@ async function googleCallback(req, url, env, db) {
   return new Response(null, { status: 302, headers: h });
 }
 
+// ---------- Rangliste (öffentlich, aus den gespeicherten Spielständen) ----------
+const RANG_TOP = 50;
+const RANG_SORT = {
+  siege:      { order: 'w DESC, k DESC, n ASC', where: '' },
+  abschuesse: { order: 'k DESC, w DESC, n ASC', where: '' },
+  punkte:     { order: 'bp DESC, bk DESC',      where: "AND typeof(bp) IN ('integer','real') AND bp BETWEEN 0 AND 100" },
+  schnell:    { order: 'ft ASC, fk DESC',       where: "AND w > 0 AND typeof(ft) IN ('integer','real') AND ft > 0" },
+};
+const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+
+async function rangliste(db, req, url) {
+  const nach = Object.hasOwn(RANG_SORT, url.searchParams.get('nach')) ? url.searchParams.get('nach') : 'siege';
+  const { order, where } = RANG_SORT[nach];
+  const me = await currentUser(db, req);
+  const myId = me ? me.id : -1;
+  // Der Spielstand kommt vom Browser, daher nur plausible Werte zulassen (höchstens 40 Abschüsse pro Runde).
+  const { results } = await db.prepare(`
+    WITH s AS (
+      SELECT u.id, u.name,
+        COALESCE(CAST(json_extract(p.data,'$.wins') AS INTEGER),0) AS w,
+        COALESCE(CAST(json_extract(p.data,'$.kills') AS INTEGER),0) AS k,
+        COALESCE(CAST(json_extract(p.data,'$.played') AS INTEGER),0) AS n,
+        json_extract(p.data,'$.best.p') AS bp, json_extract(p.data,'$.best.k') AS bk,
+        json_extract(p.data,'$.fast.t') AS ft, json_extract(p.data,'$.fast.k') AS fk
+      FROM progress p JOIN users u ON u.id = p.user_id
+    ),
+    r AS (
+      SELECT *, RANK() OVER (ORDER BY ${order}) AS platz FROM s
+      WHERE n > 0 AND w BETWEEN 0 AND n AND k BETWEEN 0 AND n * 40 ${where}
+    )
+    SELECT platz, name, w, k, n, bp, ft, id = ? AS ich FROM r
+    WHERE platz <= ${RANG_TOP} OR id = ?
+    ORDER BY ich DESC, platz LIMIT ${RANG_TOP + 1}`).bind(myId, myId).all();
+  const liste = results
+    .map(r => ({
+      platz: r.platz, name: r.name, siege: r.w, abschuesse: r.k, runden: r.n,
+      punkte: num(r.bp), zeit: num(r.ft), ich: !!r.ich,
+    }))
+    .sort((a, b) => a.platz - b.platz);
+  return json({ nach, liste, angemeldet: !!me });
+}
+
 // ---------- API ----------
 async function api(req, env, url) {
   const db = env.DB;
@@ -227,6 +269,8 @@ async function api(req, env, url) {
 
   if (path === 'auth/google' && method === 'GET') return googleStart(url, env);
   if (path === 'auth/google/callback' && method === 'GET') return googleCallback(req, url, env, db);
+
+  if (path === 'rangliste' && method === 'GET') return rangliste(db, req, url);
 
   // Ab hier nur für Angemeldete
   const me = await currentUser(db, req);
