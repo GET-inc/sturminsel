@@ -243,7 +243,7 @@ WEAPONS.push(
 WEAPONS[0].harvest=true;
 const PRICES=[0,100,300,200,200,250,250,450,550,250];
 PRICES.forEach((p,i)=>WEAPONS[i].price=p);
-let scene,cam,renderer,P,bots,boxes,ramps,chests,tracers,storm,stormMesh,state='menu',time=0,keys={},mouse=false,yaw=0,pitch=-.15,msgT=0,hurtT=0,joy={x:0,y:0},isTouch=false,drawing=false,arrows=[],dropping=true,gliding=false,wingClosed=false,keepOut=[],landmarks=[];
+let scene,cam,renderer,P,bots,boxes,ramps,chests,tracers,storm,stormMesh,state='menu',time=0,keys={},mouse=false,yaw=0,pitch=-.15,msgT=0,hurtT=0,joy={x:0,y:0},isTouch=false,drawing=false,arrows=[],dropping=true,gliding=false,wingClosed=false,keepOut=[],landmarks=[],jumpT=0,airT=0;
 const rnd=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const mats={};
 const mat=c=>mats[c]||(mats[c]=new THREE.MeshLambertMaterial({color:c}));
@@ -606,7 +606,7 @@ function build(){
  scene.add(new THREE.HemisphereLight(0xffffff,0x55703a,2.2));
  const sun=new THREE.DirectionalLight(0xfff2d0,1.5);sun.position.set(40,80,20);scene.add(sun);
  skin(mesh(HALF*2,2,HALF*2,0,0,-1,0),'grass',0x74c94a,9);mesh(HALF*2+12,1.8,HALF*2+12,0xf0d89a,0,-1.2,0);mesh(900,1,900,0x2f7fc1,0,-2,0);
- boxes=[];ramps=[];chests=[];tracers=[];keepOut=[];landmarks=[];dropping=true;gliding=false;wingClosed=false;
+ boxes=[];ramps=[];chests=[];tracers=[];keepOut=[];landmarks=[];dropping=true;gliding=false;wingClosed=false;jumpT=0;airT=0;
  for(let i=0;i<14;i++)shape(cloudGeo,cloudMat,rnd(-220,220),rnd(75,100),rnd(-220,220));
  addCliff(-95,-65,1);addCliff(90,55,-1);addCliff(-60,80,1);
  addShip(30,-139,1);addShip(35,138,-1);arrows=[];drawing=false;
@@ -936,7 +936,9 @@ function update(dt){
  if(P.reloadT>0){P.reloadT-=dt;if(P.reloadT<=0){const i=P.weapon,n=Math.min(WEAPONS[i].mag-P.ammo[i],P.reserve[i]);P.ammo[i]+=n;P.reserve[i]-=n}}
  const f=(keys.KeyW?1:0)-(keys.KeyS?1:0)-joy.y,r=(keys.KeyD?1:0)-(keys.KeyA?1:0)+joy.x,len=Math.hypot(f,r),sp=(gliding?13:keys.ShiftLeft||Math.hypot(joy.x,joy.y)>.95?10:6.5)*SKINS[save.skin].speed/Math.max(1,len);
  const sin=Math.sin(yaw),cos=Math.cos(yaw);
- if(keys.Space&&P.ground)P.vy=9;
+ // Sprung: jeder Druck auf Leertaste/„Sprung“ zählt, auch kurz vor der Landung oder kurz nach einer Kante
+ airT=P.ground?0:airT+dt;if(jumpT>0)jumpT-=dt;
+ if((jumpT>0||keys.Space)&&!gliding&&(P.ground||airT<.12)){P.vy=10;P.ground=false;jumpT=0;airT=1}
  for(let k=0;k<3;k++)move(P,(sin*f-cos*r)*sp,(cos*f+sin*r)*sp,dt/3);
  P.g.rotation.y=yaw;
  if(P.ground){gliding=false;dropping=false;wingClosed=false}
@@ -1016,7 +1018,7 @@ function press(code){
  if(code==='KeyP'||code==='Escape')pause();
  if(code==='Swap'||code==='KeyF')cycle(1);
  if(code==='KeyB')openShop();
- if(code==='Space'&&!P.ground&&P.pos.y-floorAt(P)>2.5){gliding=!gliding;wingClosed=!gliding}
+ if(code==='Space'){if(P.ground||airT<.12||P.pos.y-floorAt(P)<=2.5)jumpT=.15;else{gliding=!gliding;wingClosed=!gliding}}
 }
 const touches={};
 function resetTouch(){for(const k in touches)delete touches[k];joy.x=joy.y=0;$('knob').style.transform=''}
