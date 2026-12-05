@@ -13,7 +13,7 @@ Browserspiel (3D, Fortnite-ähnlich, aber eigener Name und eigene Optik). Alles 
 ## Wo das Spiel liegt
 - GitHub (öffentlich): https://github.com/GET-inc/sturminsel, Zweig `main`
 - claude.ai-Artifact (öffentlich): https://claude.ai/artifact/G3qgDa4LEq8jFdPqc69JMs
-- Cloudflare Workers (statische Seite): mit dem GitHub-Repo verbunden, Deploy-Befehl `npx wrangler deploy`, Einstellungen in `wrangler.jsonc` (liefert nur den Ordner `public` aus)
+- Cloudflare Workers (statische Seite): mit dem GitHub-Repo verbunden, Deploy-Befehl `npx wrangler deploy`, Einstellungen in `wrangler.jsonc` (liefert nur den Ordner `public` aus). Live: https://sturminsel.g-etlender.workers.dev
 - Domain: sturminselroyale.de, gekauft bei INWX am 05.12.2026; Nameserver sollen auf Cloudflare zeigen
 
 ## Ablauf bei Änderungen
