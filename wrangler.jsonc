@@ -1,0 +1,8 @@
+{
+  // Cloudflare: liefert nur den Ordner "public" (das Spiel) als statische Webseite aus
+  "name": "sturminsel",
+  "compatibility_date": "2025-06-01",
+  "assets": {
+    "directory": "./public"
+  }
+}
