@@ -1,8 +1,26 @@
 {
-  // Cloudflare: liefert nur den Ordner "public" (das Spiel) als statische Webseite aus
+  // Cloudflare: das Spiel (Ordner "public") plus Server-Funktion für Konten und Spielstand (src/worker.js)
   "name": "sturminsel",
+  "main": "src/worker.js",
   "compatibility_date": "2025-06-01",
   "assets": {
-    "directory": "./public"
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "sturminsel",
+      "database_id": "b99edcf9-bcac-49aa-997c-a18166ea8132"
+    }
+  ],
+  "routes": [
+    { "pattern": "sturminselroyale.de", "custom_domain": true },
+    { "pattern": "www.sturminselroyale.de", "custom_domain": true }
+  ],
+  "vars": {
+    // Öffentliche Client-ID aus der Google Cloud Console; das Geheimnis liegt als Secret GOOGLE_CLIENT_SECRET bei Cloudflare
+    "GOOGLE_CLIENT_ID": ""
   }
 }

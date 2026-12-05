@@ -7,6 +7,22 @@
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#14202e;color:#fff;font:15px system-ui,sans-serif;user-select:none}
 *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+input{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+#konto{margin-top:14px;font-size:15px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:center;max-width:560px}
+#konto button{margin:0;padding:8px 16px;font-size:15px;background:#e8edf5}#konto b{color:#ffd54a}#konto small{flex-basis:100%;opacity:.75;font-size:13px}
+#acc{position:fixed;inset:0;z-index:8;background:rgba(10,18,30,.9);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
+#acc[hidden]{display:none}
+#accBox{position:relative;background:#1d2b3d;border-radius:12px;padding:22px 20px 16px;width:100%;max-width:360px;text-align:left;display:flex;flex-direction:column;gap:10px}
+#accBox label{display:flex;flex-direction:column;gap:4px;font-size:14px}
+#accBox input{font:16px system-ui;padding:10px 12px;border-radius:8px;border:2px solid #fff3;background:#0e1724;color:#fff}
+#accBox input:focus{outline:none;border-color:#ffd54a}
+#accBox button{margin:0}
+#accX{position:absolute;top:8px;right:8px;width:40px;height:40px;padding:0;font-size:18px;background:transparent;color:#fff}
+#accTabs{display:flex;gap:6px;margin-right:40px}#accTabs button{flex:1;padding:8px;font-size:15px;background:#e8edf5}#accTabs button.on{background:#ffd54a}
+#accErr{margin:0;min-height:1.2em;color:#ff8a80;font-size:14px}
+#accG{display:flex;flex-direction:column;align-items:stretch;gap:8px;text-align:center;font-size:13px;opacity:.95}#accG[hidden]{display:none}
+#accGoogle{background:#fff;font-size:16px;padding:10px}
+.accNote{margin:4px 0 0;font-size:12px;opacity:.7}
 canvas{display:block}
 .p{position:fixed;background:rgba(10,18,30,.7);border-radius:8px;padding:8px 12px}
 #top{top:10px;left:50%;transform:translateX(-50%);white-space:nowrap}
@@ -69,12 +85,24 @@ canvas{touch-action:none}
 <button data-k="KeyH" style="right:100px;bottom:216px">Heilen</button>
 <button data-k="KeyP" style="right:30px;bottom:12px">Pause</button>
 </div>
+<div id="acc" hidden><form id="accBox" autocomplete="on" novalidate>
+<button type="button" id="accX" aria-label="Schließen">✕</button>
+<div id="accTabs"><button type="button" data-m="login">Anmelden</button><button type="button" data-m="register">Neues Konto</button></div>
+<label>Spielername<input id="accName" name="username" autocomplete="username" maxlength="16" autocapitalize="off" spellcheck="false"></label>
+<label>Passwort<input id="accPw" name="password" type="password" autocomplete="current-password" maxlength="128"></label>
+<label id="accPw2L">Passwort wiederholen<input id="accPw2" type="password" autocomplete="new-password" maxlength="128"></label>
+<p id="accErr" role="alert"></p>
+<button type="submit" id="accGo">Anmelden</button>
+<div id="accG"><span>oder</span><button type="button" id="accGoogle">Mit Google anmelden</button></div>
+<p class="accNote">Gespeichert werden nur Spielername, Passwort (verschlüsselt) und dein Spielstand. Bei Google nur eine anonyme Kennung, kein Name und keine E-Mail.</p>
+</form></div>
 <div id="shop"><h2>Shop</h2><p>Münzen: <b id="money">0</b> · 100 pro besiegtem Gegner · Das Spiel ist angehalten.</p><button id="close">Zurück zum Spiel</button><div id="list"></div></div>
 <div id="menu">
 <h1>STURMINSEL</h1>
 <div id="sub">40 Gegner. Eine Insel. Der Sturm zieht sich zu. Bleib als Letzter übrig.</div>
 <div id="result" hidden></div>
 <div id="records"></div>
+<div id="konto" hidden></div>
 <p id="th" hidden>Linker Kreis: laufen (ganz außen: sprinten). Übers Bild wischen: umsehen. Feuer halten und wischen: schießen. Bogen: Feuer halten zum Zielen, loslassen zum Schießen. Quer halten spielt sich am besten.</p>
 
 <div id="wardrobe"><p>Schwierigkeit wählen (Leben und Angriffskraft der Gegner):</p><div id="levels"></div></div>
@@ -462,7 +490,7 @@ SKINS.push(
 SKINS.push(...DINOS);
 let save={kills:0,wins:0,skin:0,level:2};
 try{Object.assign(save,JSON.parse(localStorage.getItem('sturminsel')||'{}'))}catch(e){}
-const persist=()=>{try{localStorage.setItem('sturminsel',JSON.stringify(save))}catch(e){}};
+const persist=()=>{try{localStorage.setItem('sturminsel',JSON.stringify(save))}catch(e){}syncSoon()};
 if(!save.order){if(save.skin>=73)save.skin-=51;else if(save.skin>=22)save.skin+=6;save.order=2}
 if(save.order===2){if(save.skin>=28)save.skin+=6;save.order=3;persist()}
 const fangs=(p,y,z,w=.3)=>{p(cube,0x120000,w,.1,.05,0,y,z);for(let i=0;i<5;i++){const x=(i-2)*w/5.5;p(needle,0xffffff,.03,.08,.03,x,y+.025,z+.04).rotation.x=Math.PI;p(needle,0xffffff,.025,.06,.025,x+w/11,y-.035,z+.04)}};
@@ -1061,8 +1089,78 @@ function release(e){
 }
 addEventListener('touchend',release);addEventListener('touchcancel',release);
 // iPad/iPhone: kein Markieren, keine Lupe, kein Zoomen durch Doppeltippen oder Zwei-Finger-Geste
-addEventListener('selectstart',e=>e.preventDefault());
-addEventListener('selectionchange',()=>{const s=getSelection();if(s&&s.rangeCount&&!s.isCollapsed)s.removeAllRanges()});
+const typing=t=>t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA');
+addEventListener('selectstart',e=>{if(!typing(e.target))e.preventDefault()});
+addEventListener('selectionchange',()=>{if(typing(document.activeElement))return;const s=getSelection();if(s&&s.rangeCount&&!s.isCollapsed)s.removeAllRanges()});
+
+// ---------- Konto: Spielstand auf allen Geräten (nur auf sturminselroyale.de, nicht in der Datei oder im claude.ai-Link) ----------
+var net={on:false,user:null,google:false,timer:0,busy:false};
+async function api(path,opt={}){
+ const r=await fetch('/api/'+path,{credentials:'same-origin',...opt,headers:{'content-type':'application/json',...(opt.headers||{})}});
+ let d={};try{d=await r.json()}catch(e){}
+ if(!r.ok)throw new Error(d.error||'Keine Verbindung zum Server');
+ return d;
+}
+function syncSoon(){if(!net||!net.user)return;clearTimeout(net.timer);net.timer=setTimeout(pushSave,1500)}
+function pushSave(keep){if(!net.user)return Promise.resolve();clearTimeout(net.timer);net.timer=0;
+ return api('progress',{method:'PUT',body:JSON.stringify({data:save}),keepalive:!!keep}).then(()=>{net.err=false},()=>{net.err=true}).then(renderKonto)}
+function mergeSave(a,b){
+ if(!b||typeof b!=='object')return a;
+ const o={...b,...a},n=k=>Math.max(+a[k]||0,+b[k]||0);
+ o.kills=n('kills');o.wins=n('wins');o.played=n('played');o.order=Math.max(+a.order||0,+b.order||0)||a.order;
+ o.rounds=((+b.played||0)>(+a.played||0)?b.rounds:a.rounds)||[];
+ const bestP=x=>x&&typeof x.p==='number'?x.p:-1,fastT=x=>x&&typeof x.t==='number'?x.t:Infinity;
+ o.best=bestP(b.best)>bestP(a.best)?b.best:a.best;o.fast=fastT(b.fast)<fastT(a.fast)?b.fast:a.fast;
+ if(!a.played&&!a.kills&&b.skin!=null){o.skin=b.skin;o.level=b.level??a.level}
+ return o;
+}
+async function pullSave(){
+ const r=await api('progress');
+ save=mergeSave(save,r.data);try{localStorage.setItem('sturminsel',JSON.stringify(save))}catch(e){}
+ if(state!=='play'){applySkin();renderSkins()}
+ await pushSave();
+}
+function renderKonto(){
+ const el=$('konto');if(!net.on){el.hidden=true;return}el.hidden=false;
+ const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+ el.innerHTML=net.user
+  ?`<span>Angemeldet als <b>${esc(net.user.name)}</b></span><button type="button" id="kName">Name ändern</button><button type="button" id="kOut">Abmelden</button><small>${net.err?'Spielstand gerade nicht gespeichert, es wird später nochmal versucht.':'Dein Spielstand wird auf allen Geräten gespeichert.'} <a href="#" id="kDel" style="color:#fff9">Konto löschen</a></small>`
+  :`<button type="button" id="kIn">Anmelden</button><small>Anmelden, um deinen Spielstand auf allen Geräten zu haben.</small>`;
+ if(net.user){
+  $('kOut').onclick=async()=>{await pushSave();try{await api('logout',{method:'POST'})}catch(e){}net.user=null;renderKonto()};
+  $('kName').onclick=async()=>{const n=window.prompt('Neuer Spielername (3 bis 16 Zeichen):',net.user.name);if(!n)return;try{net.user=(await api('name',{method:'POST',body:JSON.stringify({name:n})})).user;renderKonto()}catch(e){alert(e.message)}};
+  $('kDel').onclick=async e=>{e.preventDefault();if(!window.confirm('Konto und gespeicherten Spielstand auf dem Server endgültig löschen? Der Spielstand auf diesem Gerät bleibt.'))return;try{await api('account',{method:'DELETE'});net.user=null;renderKonto()}catch(e){alert(e.message)}};
+ }else $('kIn').onclick=()=>openAcc('login');
+}
+let accMode='login';
+function openAcc(m){accMode=m;$('acc').hidden=false;$('accErr').textContent='';
+ document.querySelectorAll('#accTabs button').forEach(b=>b.className=b.dataset.m===m?'on':'');
+ $('accPw2L').hidden=m!=='register';$('accGo').textContent=m==='register'?'Konto anlegen':'Anmelden';
+ $('accPw').autocomplete=m==='register'?'new-password':'current-password';
+ $('accG').hidden=!net.google;$('accGoogle').textContent=m==='register'?'Mit Google registrieren':'Mit Google anmelden';
+ setTimeout(()=>$('accName').focus(),50)}
+function closeAcc(){$('acc').hidden=true;$('accPw').value=$('accPw2').value=''}
+document.querySelectorAll('#accTabs button').forEach(b=>b.onclick=()=>openAcc(b.dataset.m));
+$('accX').onclick=closeAcc;
+$('acc').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')closeAcc()});
+$('accGoogle').onclick=async()=>{await pushSave().catch(()=>{});location.href='/api/auth/google'};
+$('accBox').onsubmit=async e=>{
+ e.preventDefault();const name=$('accName').value.trim(),pw=$('accPw').value;
+ if(accMode==='register'&&pw!==$('accPw2').value){$('accErr').textContent='Die Passwörter sind nicht gleich.';return}
+ $('accGo').disabled=true;$('accErr').textContent='';
+ try{net.user=(await api(accMode,{method:'POST',body:JSON.stringify({name,password:pw})})).user;closeAcc();await pullSave()}
+ catch(err){$('accErr').textContent=err.message}
+ finally{$('accGo').disabled=false;renderKonto()}
+};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&net.timer)pushSave(true)});
+(async()=>{
+ if(!/^https?:$/.test(location.protocol))return;
+ try{const me=await api('me');net.on=true;net.google=!!me.googleAktiv;net.user=me.user}catch(e){return}
+ const q=new URLSearchParams(location.search).get('login');
+ if(q){history.replaceState(null,'',location.pathname);if(q==='fehler')say('Anmeldung mit Google hat nicht geklappt.');if(q==='google-aus')say('Google-Anmeldung ist noch nicht eingerichtet.')}
+ renderKonto();
+ if(net.user)try{await pullSave()}catch(e){net.err=true;renderKonto()}
+})();
 ['gesturestart','gesturechange','dblclick'].forEach(n=>addEventListener(n,e=>e.preventDefault(),{passive:false}));
 addEventListener('keyup',e=>keys[e.code]=false);
 addEventListener('blur',()=>{keys={};mouse=false;drawing=false;resetTouch()});

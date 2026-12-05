@@ -17,6 +17,15 @@ Browserspiel (3D, Fortnite-ähnlich, aber eigener Name und eigene Optik). Alles 
 - Cloudflare Workers (statische Seite): mit dem GitHub-Repo verbunden, Deploy-Befehl `npx wrangler deploy`, Einstellungen in `wrangler.jsonc` (liefert nur den Ordner `public` aus). Live: https://sturminsel.g-etlender.workers.dev
 - Domain: sturminselroyale.de, gekauft bei INWX am 05.12.2026; Nameserver bei INWX auf Cloudflare umgestellt (brenna.ns.cloudflare.com, hal.ns.cloudflare.com); sturminselroyale.de und www.sturminselroyale.de sind im Worker `sturminsel` als Custom Domains eingetragen
 
+## Konten und Spielstand (seit 05.12.2026)
+- Server-Funktion: `src/worker.js` (alles unter `/api/*`), Rest kommt aus `public/`.
+- Datenbank: Cloudflare D1 `sturminsel` (ID b99edcf9-bcac-49aa-997c-a18166ea8132, Speicherort EU). Tabellen legt der Worker selbst an.
+- Anmelden mit Spielername + Passwort (PBKDF2) oder mit Google (nur anonyme Google-Kennung, Scope `openid`).
+- Google braucht `GOOGLE_CLIENT_ID` (in `wrangler.jsonc` unter `vars`) und das Secret `GOOGLE_CLIENT_SECRET` bei Cloudflare.
+- Spielstand: localStorage bleibt, bei Anmeldung wird mit dem Server abgeglichen (Zähler: Maximum, Rekorde: bester Wert).
+- Im claude.ai-Artifact und als lokale Datei ist das Konto-Menü ausgeblendet (kein Server).
+- Lokal testen mit Server: `.claude/launch.json` → `sturminsel-worker` (wrangler dev, Port 8787).
+
 ## Ablauf bei Änderungen
 - Nur `public/index.html` hier im Ordner ändern, dann committen und pushen (Cloudflare veröffentlicht automatisch).
 - Danach das Artifact mit denselben Änderungen aktualisieren, damit beide gleich bleiben.
