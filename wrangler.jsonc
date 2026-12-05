@@ -21,6 +21,6 @@
   ],
   "vars": {
     // Öffentliche Client-ID aus der Google Cloud Console; das Geheimnis liegt als Secret GOOGLE_CLIENT_SECRET bei Cloudflare
-    "GOOGLE_CLIENT_ID": ""
+    "GOOGLE_CLIENT_ID": "333870227304-ttclml03q932s9ncf6b8s7jbu6hp97t8.apps.googleusercontent.com"
   }
 }
