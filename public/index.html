@@ -62,6 +62,27 @@ canvas{touch-action:none}
 #records div{background:rgba(255,255,255,.08);border-radius:8px;padding:8px 14px;min-width:130px}
 #records small{display:block;font-size:13px;opacity:.85}#records b{display:block;font-size:22px;color:#ffd54a}
 #rnote{flex-basis:100%;font-size:13px;opacity:.7}
+#rankBtn{margin-top:14px;padding:10px 26px;font-size:17px;background:#e8edf5}
+#rank{position:fixed;inset:0;z-index:8;background:rgba(10,18,30,.92);display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:auto;touch-action:pan-y}
+#rank[hidden]{display:none}
+#rankBox{position:relative;background:#1d2b3d;border-radius:12px;padding:18px 16px 14px;width:100%;max-width:720px;margin:auto 0;text-align:left}
+#rankBox h2{margin:0 48px 10px 0;font-size:26px}
+#rankX{position:absolute;top:8px;right:8px;width:44px;height:44px;margin:0;padding:0;font-size:18px;background:transparent;color:#fff}
+#rankTabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+#rankTabs button{margin:0;padding:8px 12px;font-size:15px;background:#e8edf5;min-height:40px}#rankTabs button.on{background:#ffd54a;outline:3px solid #fff}
+#rankInfo{margin:0 0 8px;font-size:14px;opacity:.85;min-height:1.2em}#rankInfo button{margin:0 0 0 8px;padding:6px 14px;font-size:14px;background:#ffd54a}
+#rankWrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+#rankT{width:100%;border-collapse:collapse;border-spacing:0;font-size:15px;font-variant-numeric:tabular-nums}
+#rankT th,#rankT td{padding:7px 8px;text-align:right;white-space:nowrap;color:#fff;font-weight:400}
+#rankT th{font-size:13px;opacity:.75;border-bottom:1px solid #fff3;font-weight:600}
+#rankT th:nth-child(2),#rankT td:nth-child(2){text-align:left;white-space:normal;overflow-wrap:anywhere;width:40%}
+#rankT td:first-child{color:#ffd54a;font-weight:700}
+#rankT tbody tr:nth-child(odd){background:rgba(255,255,255,.04)}
+#rankT tr.ich{background:rgba(255,213,74,.22)!important;outline:2px solid #ffd54a;outline-offset:-2px}
+#rankT tr.gap td{padding:2px;opacity:.5;text-align:center}
+#rankT .s{color:#ffd54a;font-weight:700}
+#rankNote{margin:10px 0 0;font-size:12px;opacity:.65}
+@media (max-width:520px){#rankT{font-size:14px}#rankT th,#rankT td{padding:6px 5px}#rankT .opt{display:none}}
 #result{margin-top:12px;max-width:460px;width:100%}#result b{font-size:22px;color:#ffd54a}#result span,#result em{display:block;margin-top:4px}#result em{color:#4cd964;font-style:normal;font-weight:600}
 </style>
 </head>
@@ -96,6 +117,14 @@ canvas{touch-action:none}
 <div id="accG"><span>oder</span><button type="button" id="accGoogle">Mit Google anmelden</button></div>
 <p class="accNote">Gespeichert werden nur Spielername, Passwort (verschlüsselt) und dein Spielstand. Bei Google nur eine anonyme Kennung, kein Name und keine E-Mail.</p>
 </form></div>
+<div id="rank" hidden><div id="rankBox" role="dialog" aria-modal="true" aria-labelledby="rankH">
+<button type="button" id="rankX" aria-label="Schließen">✕</button>
+<h2 id="rankH">Rangliste</h2>
+<div id="rankTabs"><button type="button" data-n="siege">Siege</button><button type="button" data-n="abschuesse">Abschüsse</button><button type="button" data-n="punkte">Beste Runde</button><button type="button" data-n="schnell">Schnellster Sieg</button></div>
+<p id="rankInfo"></p>
+<div id="rankWrap"><table id="rankT"><thead><tr><th>Platz</th><th>Spieler</th><th data-c="siege">Siege</th><th data-c="abschuesse">Abschüsse</th><th data-c="punkte">Beste Runde</th><th data-c="schnell">Schnellster Sieg</th><th data-c="runden">Runden</th></tr></thead><tbody id="rankB"></tbody></table></div>
+<p id="rankNote">Die besten 50 Spieler mit Konto. Wer angemeldet spielt, erscheint automatisch mit seinem Spielernamen.</p>
+</div></div>
 <div id="shop"><h2>Shop</h2><p>Münzen: <b id="money">0</b> · 100 pro besiegtem Gegner · Das Spiel ist angehalten.</p><button id="close">Zurück zum Spiel</button><div id="list"></div></div>
 <div id="menu">
 <h1>STURMINSEL</h1>
@@ -103,6 +132,7 @@ canvas{touch-action:none}
 <div id="result" hidden></div>
 <div id="records"></div>
 <div id="konto" hidden></div>
+<button type="button" id="rankBtn">Rangliste</button>
 <p id="th" hidden>Linker Kreis: laufen (ganz außen: sprinten). Übers Bild wischen: umsehen. Feuer halten und wischen: schießen. Bogen: Feuer halten zum Zielen, loslassen zum Schießen. Quer halten spielt sich am besten.</p>
 
 <div id="wardrobe"><p>Schwierigkeit wählen (Leben und Angriffskraft der Gegner):</p><div id="levels"></div></div>
@@ -1153,6 +1183,53 @@ $('accBox').onsubmit=async e=>{
  finally{$('accGo').disabled=false;renderKonto()}
 };
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&net.timer)pushSave(true)});
+
+// ---------- Rangliste (Menü-Knopf "Rangliste") ----------
+const RANK_COLS=['siege','abschuesse','punkte','schnell','runden'];
+const RANK_OPT={siege:['punkte','schnell','runden'],abschuesse:['punkte','schnell','runden'],punkte:['schnell','runden'],schnell:['punkte','runden']};
+let rankBy='siege',rankReq=0;
+function rankCells(r,by){
+ const v={siege:r.siege,abschuesse:r.abschuesse,punkte:r.punkte==null?'–':Math.round(r.punkte),schnell:r.zeit==null?'–':fmt(r.zeit),runden:r.runden};
+ return RANK_COLS.map(c=>`<td class="${c===by?'s':''}${RANK_OPT[by].includes(c)?' opt':''}">${esc(v[c])}</td>`).join('');
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')}
+function rankRows(list,by){
+ if(!list.length)return`<tr><td colspan="7" style="text-align:center;padding:18px;color:#fff;font-weight:400">${by==='schnell'?'Noch hat niemand mit Konto gewonnen.':'Noch keine Einträge. Spiel eine Runde mit Konto und sei der Erste!'}</td></tr>`;
+ let out='',prev=0;
+ for(const r of list){
+  if(r.platz>prev+1&&prev)out+='<tr class="gap"><td colspan="7">…</td></tr>';
+  out+=`<tr${r.ich?' class="ich"':''}><td>${+r.platz}.</td><td>${esc(r.name)}${r.ich?' (du)':''}</td>${rankCells(r,by)}</tr>`;prev=r.platz;
+ }
+ return out;
+}
+async function loadRank(by){
+ rankBy=by;const id=++rankReq;
+ document.querySelectorAll('#rankTabs button').forEach(b=>b.className=b.dataset.n===by?'on':'');
+ document.querySelectorAll('#rankT th[data-c]').forEach(th=>th.className=RANK_OPT[by].includes(th.dataset.c)?'opt':'');
+ const info=$('rankInfo'),body=$('rankB');
+ if(!net.on){
+  info.textContent='Die Rangliste mit allen Spielern gibt es auf sturminselroyale.de. Hier siehst du deine eigenen Werte von diesem Gerät.';
+  const me={platz:1,name:'Du (dieses Gerät)',siege:+save.wins||0,abschuesse:+save.kills||0,runden:+save.played||0,punkte:save.best?+save.best.p:null,zeit:save.fast?+save.fast.t:null,ich:true};
+  body.innerHTML=`<tr class="ich"><td>–</td><td>${esc(me.name)}</td>${rankCells(me,by)}</tr>`;return;
+ }
+ info.textContent='Lädt …';
+ if(net.user&&net.timer)await pushSave();
+ try{
+  const d=await api('rangliste?nach='+encodeURIComponent(by));
+  if(id!==rankReq)return;
+  body.innerHTML=rankRows(d.liste||[],by);
+  const mine=(d.liste||[]).find(r=>r.ich);
+  if(!net.user){info.innerHTML='Du bist nicht angemeldet und erscheinst deshalb nicht in der Liste.<button type="button" id="rankIn">Anmelden</button>';$('rankIn').onclick=()=>{closeRank();openAcc('login')}}
+  else info.textContent=mine?`Du bist auf Platz ${mine.platz}.`:(by==='schnell'?'Du hast mit Konto noch keine Runde gewonnen.':'Spiel eine Runde, dann erscheinst du hier.');
+ }catch(e){if(id!==rankReq)return;info.textContent='Rangliste gerade nicht erreichbar: '+e.message;body.innerHTML=''}
+}
+function openRank(){$('rank').hidden=false;loadRank(rankBy);setTimeout(()=>$('rankX').focus(),30)}
+function closeRank(){$('rank').hidden=true;rankReq++;$('rankBtn').focus()}
+$('rankBtn').onclick=e=>{e.preventDefault();openRank()};
+$('rankX').onclick=closeRank;
+$('rank').addEventListener('click',e=>{if(e.target.id==='rank')closeRank()});
+$('rank').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')closeRank()});
+document.querySelectorAll('#rankTabs button').forEach(b=>b.onclick=()=>loadRank(b.dataset.n));
 (async()=>{
  if(!/^https?:$/.test(location.protocol))return;
  try{const me=await api('me');net.on=true;net.google=!!me.googleAktiv;net.user=me.user}catch(e){return}
