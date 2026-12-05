@@ -21,7 +21,8 @@ Browserspiel (3D, Fortnite-ähnlich, aber eigener Name und eigene Optik). Alles 
 - Server-Funktion: `src/worker.js` (alles unter `/api/*`), Rest kommt aus `public/`.
 - Datenbank: Cloudflare D1 `sturminsel` (ID b99edcf9-bcac-49aa-997c-a18166ea8132, Speicherort EU). Tabellen legt der Worker selbst an.
 - Anmelden mit Spielername + Passwort (PBKDF2) oder mit Google (nur anonyme Google-Kennung, Scope `openid`).
-- Google braucht `GOOGLE_CLIENT_ID` (in `wrangler.jsonc` unter `vars`) und das Secret `GOOGLE_CLIENT_SECRET` bei Cloudflare.
+- Google braucht `GOOGLE_CLIENT_ID` (in `wrangler.jsonc` unter `vars`) und das Secret `GOOGLE_CLIENT_SECRET` bei Cloudflare (beides eingerichtet).
+- Google Cloud Projekt `sturminsel`, App „Sturminsel Royale“, Status „In Produktion“. Branding verlinkt Startseite und https://sturminselroyale.de/datenschutz.html (Seite muss existieren!).
 - Spielstand: localStorage bleibt, bei Anmeldung wird mit dem Server abgeglichen (Zähler: Maximum, Rekorde: bester Wert).
 - Im claude.ai-Artifact und als lokale Datei ist das Konto-Menü ausgeblendet (kein Server).
 - Lokal testen mit Server: `.claude/launch.json` → `sturminsel-worker` (wrangler dev, Port 8787).
