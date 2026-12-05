@@ -6,6 +6,7 @@
 <title>Sturminsel – Battle Royale</title>
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#14202e;color:#fff;font:15px system-ui,sans-serif;user-select:none}
+*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 canvas{display:block}
 .p{position:fixed;background:rgba(10,18,30,.7);border-radius:8px;padding:8px 12px}
 #top{top:10px;left:50%;transform:translateX(-50%);white-space:nowrap}
@@ -1022,6 +1023,10 @@ function release(e){
  }
 }
 addEventListener('touchend',release);addEventListener('touchcancel',release);
+// iPad/iPhone: kein Markieren, keine Lupe, kein Zoomen durch Doppeltippen oder Zwei-Finger-Geste
+addEventListener('selectstart',e=>e.preventDefault());
+addEventListener('selectionchange',()=>{const s=getSelection();if(s&&s.rangeCount&&!s.isCollapsed)s.removeAllRanges()});
+['gesturestart','gesturechange','dblclick'].forEach(n=>addEventListener(n,e=>e.preventDefault(),{passive:false}));
 addEventListener('keyup',e=>keys[e.code]=false);
 addEventListener('blur',()=>{keys={};mouse=false;drawing=false;resetTouch()});
 addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
