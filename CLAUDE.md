@@ -10,6 +10,17 @@ Browserspiel (3D, Fortnite-ähnlich, aber eigener Name und eigene Optik). Alles 
 - Freischaltbare eigene Skins, Fortschritt im Browser gespeichert
 - Steuerung für PC und Handy
 
+## Wo das Spiel liegt
+- GitHub (öffentlich): https://github.com/GET-inc/sturminsel, Zweig `main`
+- claude.ai-Artifact (öffentlich): https://claude.ai/artifact/G3qgDa4LEq8jFdPqc69JMs
+- Cloudflare Pages: soll mit dem GitHub-Repo verbunden werden (kein Build, Ausgabe = Hauptordner)
+- Wunsch-Domain: sturminselroyale.de (noch nicht registriert, Stand 05.12.2026)
+
+## Ablauf bei Änderungen
+- Nur `index.html` hier im Ordner ändern, dann committen und pushen.
+- Danach das Artifact mit denselben Änderungen aktualisieren, damit beide gleich bleiben.
+- Zum Testen: lokaler Server über `.claude/launch.json` (python http.server, Port 8123).
+
 ## Regeln
 - Keine Original-Grafiken, -Skins oder -Namen von Epic Games nachbauen.
 - Am PC und am Handy muss es spielbar bleiben.
