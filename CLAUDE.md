@@ -14,7 +14,7 @@ Browserspiel (3D, Fortnite-ähnlich, aber eigener Name und eigene Optik). Alles 
 - GitHub (öffentlich): https://github.com/GET-inc/sturminsel, Zweig `main`
 - claude.ai-Artifact (öffentlich): https://claude.ai/artifact/G3qgDa4LEq8jFdPqc69JMs
 - Cloudflare Pages: soll mit dem GitHub-Repo verbunden werden (kein Build, Ausgabe = Hauptordner)
-- Wunsch-Domain: sturminselroyale.de (noch nicht registriert, Stand 05.12.2026)
+- Domain: sturminselroyale.de, gekauft bei INWX am 05.12.2026; Nameserver sollen auf Cloudflare zeigen
 
 ## Ablauf bei Änderungen
 - Nur `index.html` hier im Ordner ändern, dann committen und pushen.
