@@ -14,7 +14,7 @@ Browserspiel (3D, Fortnite-ähnlich, aber eigener Name und eigene Optik). Alles 
 - GitHub (öffentlich): https://github.com/GET-inc/sturminsel, Zweig `main`
 - claude.ai-Artifact (öffentlich): https://claude.ai/artifact/G3qgDa4LEq8jFdPqc69JMs
 - Cloudflare Workers (statische Seite): mit dem GitHub-Repo verbunden, Deploy-Befehl `npx wrangler deploy`, Einstellungen in `wrangler.jsonc` (liefert nur den Ordner `public` aus). Live: https://sturminsel.g-etlender.workers.dev
-- Domain: sturminselroyale.de, gekauft bei INWX am 05.12.2026; Nameserver sollen auf Cloudflare zeigen
+- Domain: sturminselroyale.de, gekauft bei INWX am 05.12.2026; Nameserver bei INWX auf Cloudflare umgestellt (brenna.ns.cloudflare.com, hal.ns.cloudflare.com); sturminselroyale.de und www.sturminselroyale.de sind im Worker `sturminsel` als Custom Domains eingetragen
 
 ## Ablauf bei Änderungen
 - Nur `public/index.html` hier im Ordner ändern, dann committen und pushen (Cloudflare veröffentlicht automatisch).
