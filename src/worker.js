@@ -178,7 +178,7 @@ const RANG_TOP = 50;
 const RANG_SORT = {
   siege:      { order: 'w DESC, k DESC, n ASC', where: '' },
   abschuesse: { order: 'k DESC, w DESC, n ASC', where: '' },
-  punkte:     { order: 'bp DESC, bk DESC',      where: "AND typeof(bp) IN ('integer','real') AND bp BETWEEN 0 AND 100" },
+  punkte:     { order: 'bp DESC, bk DESC',      where: "AND typeof(bp) IN ('integer','real') AND bp BETWEEN 0 AND 200" },
   schnell:    { order: 'ft ASC, fk DESC',       where: "AND w > 0 AND typeof(ft) IN ('integer','real') AND ft > 0" },
 };
 const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : null);
