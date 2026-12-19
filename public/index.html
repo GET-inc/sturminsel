@@ -30,6 +30,8 @@ canvas{display:block}
 #stats{left:10px;bottom:10px;width:230px}
 .bar{height:12px;background:#0008;border-radius:6px;margin:3px 0 6px;overflow:hidden}.bar i{display:block;height:100%}
 #inv{right:10px;bottom:10px;text-align:right}#inv b{color:#ffd54a}
+#coins{top:188px;right:10px;padding:4px 10px;font-size:14px;font-weight:600;color:#ffd54a;z-index:6;pointer-events:none;white-space:nowrap}
+.touch #coins{top:114px;right:8px;font-size:12px;padding:3px 8px}
 #cross{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-4px;border:1px solid #fff;border-radius:50%;pointer-events:none}
 #msg{position:fixed;top:62%;width:100%;text-align:center;text-shadow:0 1px 3px #000;pointer-events:none}
 #hurt{position:fixed;inset:0;box-shadow:inset 0 0 120px 30px #e33;opacity:0;pointer-events:none}
@@ -44,7 +46,7 @@ canvas{touch-action:none}
 .touch #stats{top:8px;left:8px;bottom:auto;width:130px;font-size:12px}
 .touch #inv{right:auto;left:8px;top:112px;bottom:auto;font-size:11px;text-align:left;pointer-events:none}
 .touch #map{width:100px;height:100px;top:8px;right:8px}
-.touch #top{top:auto;bottom:auto;top:116px;left:auto;right:8px;transform:none;font-size:11px;white-space:normal;max-width:130px}
+.touch #top{top:auto;bottom:auto;top:142px;left:auto;right:8px;transform:none;font-size:11px;white-space:normal;max-width:130px}
 .touch #msg{top:34%}.touch .keys{display:none}
 @media (orientation:landscape){.touch #top{top:8px;right:auto;left:50%;transform:translateX(-50%);max-width:none;white-space:nowrap}}
 #shop{display:none;position:fixed;inset:0;z-index:5;overflow:auto;background:rgba(10,18,30,.95);text-align:center;padding:12px;touch-action:pan-y}
@@ -93,6 +95,7 @@ canvas{touch-action:none}
 <canvas id="map" width="170" height="170"></canvas>
 <div class="p" id="stats">Leben <span id="hpT"></span><div class="bar"><i id="hp" style="background:#4cd964"></i></div>Schild <span id="shT"></span><div class="bar"><i id="sh" style="background:#4aa8ff"></i></div></div>
 <div class="p" id="inv"></div>
+<div class="p" id="coins" aria-label="Münzen"></div>
 <div id="msg"></div>
 <div id="touch">
 <div id="stick"><div id="knob"></div></div>
@@ -126,7 +129,7 @@ canvas{touch-action:none}
 <div id="rankWrap"><table id="rankT"><thead><tr><th>Platz</th><th>Spieler</th><th data-c="siege">Siege</th><th data-c="abschuesse">Abschüsse</th><th data-c="punkte">Beste Runde</th><th data-c="schnell">Schnellster Sieg</th><th data-c="runden">Runden</th></tr></thead><tbody id="rankB"></tbody></table></div>
 <p id="rankNote">Die besten 50 Spieler mit Konto. Wer angemeldet spielt, erscheint automatisch mit seinem Spielernamen.</p>
 </div></div>
-<div id="shop"><h2>Shop</h2><p>Münzen: <b id="money">0</b> · 100 pro besiegtem Gegner · Das Spiel ist angehalten.</p><button id="close">Zurück zum Spiel</button><div id="list"></div></div>
+<div id="shop"><h2>Shop</h2><p>Münzen: <b id="money">0</b> · 50 pro besiegtem Gegner · Münzen bleiben auch nach der Runde gespeichert · Das Spiel ist angehalten.</p><button id="close">Zurück zum Spiel</button><div id="list"></div></div>
 <div id="menu">
 <h1>STURMINSEL</h1>
 <div id="sub">40 Gegner. Eine Insel. Der Sturm zieht sich zu. Bleib als Letzter übrig.</div>
@@ -147,7 +150,7 @@ canvas{touch-action:none}
 <tr><td>Leertaste</td><td>Springen. Aus der Höhe gleitest du automatisch (nochmal: Gleiter zu / auf)</td></tr>
 <tr><td>1 – 9, 0</td><td>Spitzhacke, Pistole, SCAR, Pump-Schrotflinte, Schwert, Hammer, Maschinenpistole, Scharfschützengewehr, Raketenwerfer, Bogen (weitere: Mausrad)</td></tr>
 <tr><td>R</td><td>Nachladen</td></tr>
-<tr><td>B</td><td>Shop (Münzen für Abschüsse)</td></tr>
+<tr><td>B</td><td>Shop: Waffen, Ausrüstung und Münz-Skins (50 Münzen pro Abschuss)</td></tr>
 <tr><td>Mausrad / F</td><td>Waffe wechseln</td></tr>
 <tr><td>E</td><td>Schatztruhe öffnen (neue Waffen)</td></tr>
 <tr><td>Q / C</td><td>Wand / Rampe bauen (10 Holz)</td></tr>
@@ -524,6 +527,8 @@ let save={kills:0,wins:0,skin:0,level:2,foes:40};
 const FOES=[40,60,80,100,0];let foeN=40;
 const pickFoes=()=>save.foes>0&&FOES.includes(save.foes)?save.foes:[40,60,80,100][Math.floor(Math.random()*4)];
 try{Object.assign(save,JSON.parse(localStorage.getItem('sturminsel')||'{}'))}catch(e){}
+const coins=()=>Math.max(0,(+save.coinsGot||0)-(+save.coinsSpent||0));
+const spend=n=>{save.coinsSpent=(+save.coinsSpent||0)+n;persist()};
 const persist=()=>{try{localStorage.setItem('sturminsel',JSON.stringify(save))}catch(e){}syncSoon()};
 if(!save.order){if(save.skin>=73)save.skin-=51;else if(save.skin>=22)save.skin+=6;save.order=2}
 if(save.order===2){if(save.skin>=28)save.skin+=6;save.order=3;persist()}
@@ -622,9 +627,26 @@ SKINS.push(
  {name:'Erdbeer Elli',fun:true,scale:1.65,gun:'Marmeladen-Blaster',blade:'Sahnebesen',shirt:0xe53950,pants:0x2e7d32,skin:0xf1c9a5,hair:0xe53950,extra:p=>{p(ball,0xe53950,1.25,.95,.78,0,1.95,0);p(needle,0xe53950,.6,.95,.38,0,1.28,0).rotation.x=Math.PI;p(ball,0xe53950,.9,.9,.7,0,1.6,0);for(const [x,y,z] of [[-.4,1.75,.33],[.4,1.75,.33],[0,1.4,.37],[-.22,1.2,.28],[.22,1.2,.28],[0,2.3,.28],[-.35,2.2,.28],[.35,2.2,.28]])p(ball,0xffe36b,.06,.09,.05,x,y,z);face(p,2,.41);for(let a=0;a<6;a++)p(leaf,0x2e7d32,.5,.12,.25,Math.sin(a*1.047)*.28,2.45,Math.cos(a*1.047)*.2).rotation.y=a*1.047+1.57}});
 // Reihenfolge: Menschen, Tiere, Quatsch-Figuren, danach alles andere
 {const fun=SKINS.filter(k=>k.fun);fun.forEach((k,i)=>{SKINS.splice(SKINS.indexOf(k),1);k.kills=[91,91,92,93,93,94,95,95,96,97,98,99][i];k.wins=3;k.speed=(1952+Math.round(i*27/11))/1000;const g=WEAPONS.find(w=>w.name===k.gun),m=WEAPONS.find(w=>w.name===k.blade);g.dmg=150+Math.round(i*5/11);g.rate=(100-Math.round(i*19/11))/1000;m.dmg=211+Math.round(i*9/11);m.rate=(300-Math.round(i*19/11))/1000});SKINS.splice(SKINS.findIndex(k=>k.dino),0,...fun)}
+// ---------- Münz-Skins: im Shop mit Münzen kaufen, bleiben für immer ----------
+WEAPONS.push(
+ skinGun('Münzschleuder',70,.12,40,0xffc400),skinMelee('Sparschwein-Hammer',100,.45,4.6,[[.1,.1,1.1,0x7b5230,0,0,.45],[.55,.45,.6,0xff9ec4,0,0,1.15],[.24,.05,.05,0x222222,0,.24,1.15]]),
+ skinGun('Nuggetwerfer',85,.14,35,0xffd54a,3),skinMelee('Goldspitzhacke',120,.42,4.8,[[.1,.1,1,0x7b5230,0,0,.4],[.12,.75,.14,0xffc400,0,0,.9]]),
+ skinGun('Harpune',150,.55,6,0x4dc3ff),skinMelee('Anker',140,.5,5,[[.08,.08,1.4,0x5b6270,0,0,.6],[.08,.7,.08,0x5b6270,0,0,1.15],[.08,.6,.08,0x5b6270,0,0,.05],[.3,.3,.05,0x5b6270,0,0,1.45]]),
+ skinGun('Goldtaler-Kanone',110,.13,45,0xffc400,4),skinMelee('Talerschwert',160,.45,5.2,edge(0x2e5fb8,0xffd54a,.14)),
+ skinGun('Diamantstrahl',125,.09,60,0x7afcff),skinMelee('Diamantfächer',175,.3,5.4,edge(0x9b4dff,0x7afcff,.2)),
+ skinGun('Schatzkanone',170,.1,80,0xffc400,6),skinMelee('Königszepter',230,.32,6,[[.1,.1,2,0xffc400,0,0,.8],[.3,.3,.3,0xd32f2f,0,0,1.85],[.4,.06,.06,0xffc400,0,0,1.6]]));
+const coinBadge=(p,x,y,z,s=.24)=>{shine(p,ball,0xffc400,s,s,.05,x,y,z);shine(p,cube,0xb8860b,s*.25,s*.55,.03,x,y,z+.03)};
+SKINS.push(
+ {name:'Sparschwein Sepp',buy:500,gun:'Münzschleuder',blade:'Sparschwein-Hammer',speed:1.3,shirt:0xff9ec4,pants:0xe57aa6,skin:0xffb6d0,hair:0xff9ec4,extra:p=>{beast(p,{ear:0xff9ec4,inner:0xe5608f,muzzle:0xffc8dc,nose:0xff7fae,tail:0xff9ec4,round:true,puff:true});eyes(p,0x111111);for(const e of [-.035,.035])p(ball,0x7a2a45,.035,.035,.02,e,1.82,.37);p(cube,0x222222,.22,.04,.06,0,2.1,0);coinBadge(p,0,2.2,0,.2)}},
+ {name:'Goldgräber Gustav',buy:1000,gun:'Nuggetwerfer',blade:'Goldspitzhacke',speed:1.4,shirt:0x8a5a2b,pants:0x3b4a6b,skin:0xf1c9a5,hair:0x6b4423,extra:p=>{p(ball,0xffc400,.52,.3,.52,0,2.05,0);p(cube,0xffc400,.64,.04,.64,0,1.97,0);shine(p,ball,0xfff6b0,.13,.13,.06,0,2.08,.26);p(ball,0x6b4423,.36,.26,.2,0,1.71,.15);for(const e of [-.15,.15])p(cube,0x5b3a1e,.06,.6,.03,e,1.2,.21);shine(p,rockGeo,0xffc400,.18,.15,.12,.22,.95,.24)}},
+ {name:'Schatztaucher Theo',buy:1500,gun:'Harpune',blade:'Anker',speed:1.5,shirt:0x2e7dd1,pants:0x1d4f9a,skin:0xf1c9a5,hair:0x2e7dd1,extra:p=>{p(ball,0xc9a64a,.64,.64,.64,0,1.92,0);p(ball,0x14303f,.34,.34,.08,0,1.92,.3);shine(p,ball,0x9fdcff,.26,.26,.06,0,1.92,.32);for(const e of [-1,1])p(ball,0xc9a64a,.16,.16,.16,e*.32,1.92,0);p(pill,0xc9a64a,.5,.16,.5,0,1.6,0);for(const e of [-.12,.12])p(pill,0xb0b8c2,.2,.6,.2,e,1.3,-.3);coinBadge(p,0,1.3,.22)}},
+ {name:'Münzritter',buy:2500,gun:'Goldtaler-Kanone',blade:'Talerschwert',speed:1.6,shirt:0xd9a520,pants:0x8a6a10,skin:0xf1c9a5,hair:0xd9a520,extra:p=>{p(ball,0xffc400,.54,.5,.54,0,2,-.02);p(cube,0xffc400,.46,.2,.1,0,1.74,.21);p(cube,0x222222,.34,.04,.04,0,1.82,.27);p(pill,0x2e5fb8,.12,.32,.36,0,2.32,-.06);for(const e of [-.38,.38])p(ball,0xffc400,.3,.22,.34,e,1.52,0);shine(p,ball,0xffd54a,.5,.5,.06,-.5,1.1,.22);shine(p,cube,0xb8860b,.12,.28,.04,-.5,1.1,.26)}},
+ {name:'Diamantdame Dia',buy:4000,gun:'Diamantstrahl',blade:'Diamantfächer',speed:1.7,shirt:0x9b4dff,pants:0x6a2d8a,skin:0xc98a5e,hair:0x2b1b10,extra:p=>{p(ball,0x2b1b10,.52,.36,.52,0,2.03,-.05);p(pill,0x2b1b10,.42,.7,.2,0,1.6,-.25);eyes(p,0x7afcff);for(let a=0;a<5;a++)shine(p,rockGeo,a===2?0x7afcff:0xdff8ff,.1,a===2?.2:.13,.08,(a-2)*.1,2.2+(a===2?.04:0),.12);for(let a=0;a<5;a++)shine(p,rockGeo,0x7afcff,.07,.07,.05,(a-2)*.07,1.52-Math.abs(a-2)*.02,.2);p(cube,0x9b4dff,.75,.5,.48,0,.75,0)}},
+ {name:'Goldkönig Krösus',buy:6000,gun:'Schatzkanone',blade:'Königszepter',speed:1.8,scale:1.15,shirt:0xb3122e,pants:0x5a0a18,skin:0xf1c9a5,hair:0xffffff,extra:p=>{p(pill,0xffd54a,.48,.12,.48,0,2.14,0);for(let a=0;a<6;a++){p(cube,0xffd54a,.08,.24,.08,Math.sin(a*1.047)*.2,2.28,Math.cos(a*1.047)*.2);shine(p,ball,a%2?0xd32f2f:0x2e7dd1,.06,.06,.06,Math.sin(a*1.047)*.2,2.42,Math.cos(a*1.047)*.2)}p(ball,0xffffff,.38,.3,.2,0,1.68,.16);cape(p,0x8a0f0f);p(cube,0xffd54a,.72,.06,.06,0,1.6,-.27);coinBadge(p,0,1.25,.22,.28)}});
+const bought=k=>Array.isArray(save.bought)&&save.bought.includes(k.name);
 const reached=k=>save.kills>=(k.kills||0)&&save.wins>=(k.wins||0);
 const tier=k=>k.hero?6:k.myth?5:k.monster?4:k.dino?3:k.fun?2:k.animal?1:0;
-const unlocked=k=>reached(k)&&SKINS.every(s=>tier(s)>=tier(k)||reached(s));
+const unlocked=k=>k.buy?bought(k):reached(k)&&SKINS.every(s=>tier(s)>=tier(k)||reached(s));
 const tierOpen=t=>SKINS.every(s=>tier(s)>=t||reached(s));
 function applySkin(){
  if(!SKINS[save.skin]||!unlocked(SKINS[save.skin]))save.skin=0;
@@ -632,7 +654,7 @@ function applySkin(){
  if(P.extra)P.g.remove(P.extra);
  P.g.traverse(m=>{if(m.userData.role){m.material=mat(k[m.userData.role]);m.visible=!(m.userData.role==='hair'&&k.extra&&k.name!=='Goldener Champion')}});
  P.extra=new THREE.Group();P.g.add(P.extra);P.g.scale.setScalar(k.scale||1);
- if(state!=='play')loadout();
+ if(state!=='play'&&state!=='shop')loadout();
  if(k.extra)k.extra((geo,c,w,h,d,x,y,z)=>part(geo,c,w,h,d,x,y,z,P.extra),P.extra);
 }
 function loadout(){
@@ -657,9 +679,10 @@ function renderSkins(){
   if(k.monster&&!SKINS[i-1].monster){const h=document.createElement('p');h.textContent=dinosDone?'Monster-Skins 👹':'Monster-Skins (erst alle Skins davor freischalten, auch die Dinos)';list.append(h)}
   if(k.myth&&!SKINS[i-1].myth){const h=document.createElement('p');h.textContent=monstersDone?'Fabelwesen 🐉':'Fabelwesen (erst alle anderen Skins freischalten, auch die Monster)';list.append(h)}
   if(k.hero&&!SKINS[i-1].hero){const h=document.createElement('p');h.textContent=mythsDone?'Superhelden 🦸':'Superhelden (erst alle anderen Skins freischalten, auch die Fabelwesen)';list.append(h)}
+  if(k.buy&&!SKINS[i-1].buy){const h=document.createElement('p');h.textContent='Münz-Skins 🪙 (im Spiel im Shop kaufen, Taste B oder Knopf „Shop“)';list.append(h)}
   if(k.fun&&!SKINS[i-1].fun){const h=document.createElement('p');h.textContent=funOpen?'Quatsch-Skins 🤪':'Quatsch-Skins (erst alle Menschen- und Tier-Skins freischalten)';list.append(h)}
   const need=[k.kills?`${Math.min(save.kills,k.kills)}/${k.kills} Abschüsse`:'',k.wins?`${Math.min(save.wins,k.wins)}/${k.wins} ${k.wins>1?'Siege':'Sieg'}`:''].filter(Boolean).join(', ');
-  b.innerHTML=`${open?'':'🔒 '}${k.name}<small>${k.gun}</small><small>${k.blade}</small><small>Tempo ${Math.round(k.speed*100)} %</small><small>${open?(i===save.skin?'ausgewählt':'wählen'):(k.animal&&!humansDone)||(k.dino&&!allDone)||(k.monster&&!dinosDone)||(k.myth&&!monstersDone)||(k.hero&&!mythsDone)||(k.fun&&!funOpen)?'noch gesperrt':need}</small>`;
+  b.innerHTML=`${open?'':'🔒 '}${k.name}<small>${k.gun}</small><small>${k.blade}</small><small>Tempo ${Math.round(k.speed*100)} %</small><small>${open?(i===save.skin?'ausgewählt':'wählen'):k.buy?`${k.buy} Münzen · im Shop`:(k.animal&&!humansDone)||(k.dino&&!allDone)||(k.monster&&!dinosDone)||(k.myth&&!monstersDone)||(k.hero&&!mythsDone)||(k.fun&&!funOpen)?'noch gesperrt':need}</small>`;
   b.disabled=!open;if(i===save.skin)b.className='on';
   b.onclick=()=>{save.skin=i;persist();applySkin();renderSkins()};list.append(b);
  });
@@ -700,7 +723,7 @@ function build(){
  for(let i=0;i<90;i++){const [x,z]=freeSpot(145),k=rnd(.4,.9);shape(leaf,mat(i%2?0x4fb548:0x79c94a),x,k*.5,z).scale.set(k,k*.8,k)}
  mergeStatic();
  P=makeFighter(0xffa726,rnd(-90,90),rnd(-90,90));
- Object.assign(P,{wood:30,med:1,weapon:2,money:0,ammo:WEAPONS.map((w,i)=>i===2?30:0),reserve:WEAPONS.map((w,i)=>i===2?90:0),owned:WEAPONS.map((w,i)=>i===0||i===2),reloadT:0,kills:0});
+ Object.assign(P,{wood:30,med:1,weapon:2,ammo:WEAPONS.map((w,i)=>i===2?30:0),reserve:WEAPONS.map((w,i)=>i===2?90:0),owned:WEAPONS.map((w,i)=>i===0||i===2),reloadT:0,kills:0});
  P.pos.y=60;
  applySkin();
  P.wing=new THREE.Group();P.wing.position.y=3.4;P.wing.visible=false;P.g.add(P.wing);
@@ -782,7 +805,7 @@ function damage(f,n,by){
  f.hp=0;f.alive=false;f.g.visible=false;
  const left=bots.filter(b=>b.alive).length;
  if(f===P)end(false,left+1);
- else{if(by===P&&f!==P){P.kills++;const before=SKINS.filter(unlocked).length;save.kills++;persist();if(SKINS.filter(unlocked).length>before)setTimeout(()=>say('Neuer Skin freigeschaltet!'),0);P.money+=100;say('Gegner ausgeschaltet! +100 Münzen')}if(Math.random()<.25)addChest(f.pos.x,f.pos.z,floorAt(f));if(!left&&P.alive)end(true,1)}
+ else{if(by===P&&f!==P){P.kills++;const before=SKINS.filter(unlocked).length;save.kills++;save.coinsGot=(+save.coinsGot||0)+50;persist();if(SKINS.filter(unlocked).length>before)setTimeout(()=>say('Neuer Skin freigeschaltet!'),0);say('Gegner ausgeschaltet! +50 Münzen')}if(Math.random()<.25)addChest(f.pos.x,f.pos.z,floorAt(f));if(!left&&P.alive)end(true,1)}
 }
 const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 // Schwierigkeit zählt: Easy ×0,5 bis Extrem schwer ×2 (höchstens 200 Punkte)
@@ -902,14 +925,21 @@ const ITEMS=[
  {name:'Schild +50',price:100,can:()=>P.shield<100,buy:()=>P.shield=Math.min(100,P.shield+50)},
  {name:'Holz +50',price:50,can:()=>true,buy:()=>P.wood+=50}];
 function renderShop(){
- $('money').textContent=P.money;
+ $('money').textContent=coins();
  const list=$('list');list.innerHTML='';
  const add=(label,info,enabled,click)=>{const b=document.createElement('button');b.innerHTML=`${label}<small>${info}</small>`;b.disabled=!enabled;b.onclick=()=>{click();renderShop()};list.append(b)};
- for(const it of ITEMS)add(it.name,it.price+' Münzen',it.can()&&P.money>=it.price,()=>{P.money-=it.price;it.buy()});
+ for(const it of ITEMS)add(it.name,it.price+' Münzen',it.can()&&coins()>=it.price,()=>{spend(it.price);it.buy()});
+ SKINS.forEach((k,i)=>{
+  if(!k.buy)return;
+  const g=WEAPONS.findIndex(w=>w.name===k.gun),m=WEAPONS.findIndex(w=>w.name===k.blade);
+  const wear=()=>{save.skin=i;persist();applySkin();P.owned[g]=P.owned[m]=true;P.ammo[g]=WEAPONS[g].mag;P.reserve[g]=Math.max(P.reserve[g],WEAPONS[g].mag*3);P.weapon=g;P.reloadT=0};
+  if(bought(k))add('Skin: '+k.name,i===save.skin?'trägst du':'gekauft – anziehen',i!==save.skin,wear);
+  else add('Skin: '+k.name,`${k.buy} Münzen · ${k.gun} + ${k.blade}`,coins()>=k.buy,()=>{spend(k.buy);save.bought=[...(Array.isArray(save.bought)?save.bought:[]),k.name];wear();say('Neuer Skin: '+k.name+'!')});
+ });
  WEAPONS.forEach((w,i)=>{
   if(!i||(w.excl&&!P.owned[i]))return;
   if(P.owned[i])add(w.name,i===P.weapon?'in der Hand':'gekauft – nehmen',i!==P.weapon,()=>{P.weapon=i;P.reloadT=0});
-  else add(w.name,w.price+' Münzen',P.money>=w.price,()=>{P.money-=w.price;P.owned[i]=true;P.ammo[i]=w.mag;addAmmo(i);P.weapon=i;P.reloadT=0});
+  else add(w.name,w.price+' Münzen',coins()>=w.price,()=>{spend(w.price);P.owned[i]=true;P.ammo[i]=w.mag;addAmmo(i);P.weapon=i;P.reloadT=0});
  });
 }
 function openShop(){state='shop';mouse=false;drawing=false;keys={};resetTouch();renderShop();$('shop').style.display='block';document.exitPointerLock&&document.exitPointerLock()}
@@ -1040,7 +1070,8 @@ function hud(){
  $('top').textContent=`Übrig: ${alive}  |  Kills: ${P.kills}  |  ${dropping?'Absprung …':s.wait>1e6?'Endzone':s.wait>0?'Sturm in '+Math.ceil(s.wait)+' s':'Sturm bewegt sich'}`;
  $('hp').style.width=P.hp+'%';$('sh').style.width=P.shield+'%';$('hpT').textContent=Math.ceil(P.hp);$('shT').textContent=Math.ceil(P.shield);
  const own=WEAPONS.map((w,i)=>i).filter(i=>P.owned[i]),at=Math.max(0,own.indexOf(P.weapon)),from=clamp(at-2,0,Math.max(0,own.length-5));
- $('inv').innerHTML=`<div><b>Münzen ${P.money}</b></div>`+own.slice(from,from+5).map(i=>{const w=WEAPONS[i],t=`${w.harvest?'1 ':i<10?(i+1)%10+' ':''}${w.name}${w.melee?'':` ${P.ammo[i]}/${P.reserve[i]}`}`;return `<div>${i===P.weapon?'<b>▶ '+t+'</b>':t}</div>`}).join('')+(own.length>5?`<div>(${own.length} Waffen)</div>`:'')+`<div>Holz ${P.wood} | Medikits ${P.med}</div>`;
+ $('coins').textContent='🪙 '+coins()+' Münzen';
+ $('inv').innerHTML=own.slice(from,from+5).map(i=>{const w=WEAPONS[i],t=`${w.harvest?'1 ':i<10?(i+1)%10+' ':''}${w.name}${w.melee?'':` ${P.ammo[i]}/${P.reserve[i]}`}`;return `<div>${i===P.weapon?'<b>▶ '+t+'</b>':t}</div>`}).join('')+(own.length>5?`<div>(${own.length} Waffen)</div>`:'')+`<div>Holz ${P.wood} | Medikits ${P.med}</div>`;
  const c=$('map').getContext('2d'),k=170/(HALF*2),X=v=>(v+HALF)*k;
  c.fillStyle='#4d8a3a';c.fillRect(0,0,170,170);
  for(const [x,z,w,d,col] of landmarks){c.fillStyle=col;c.fillRect(X(x)-w*k/2,X(z)-d*k/2,w*k,d*k)}
@@ -1146,7 +1177,8 @@ function pushSave(keep){if(!net.user)return Promise.resolve();clearTimeout(net.t
 function mergeSave(a,b){
  if(!b||typeof b!=='object')return a;
  const o={...b,...a},n=k=>Math.max(+a[k]||0,+b[k]||0);
- o.kills=n('kills');o.wins=n('wins');o.played=n('played');o.order=Math.max(+a.order||0,+b.order||0)||a.order;
+ o.kills=n('kills');o.wins=n('wins');o.played=n('played');o.coinsGot=n('coinsGot');o.coinsSpent=n('coinsSpent');
+ o.bought=[...new Set([...(Array.isArray(a.bought)?a.bought:[]),...(Array.isArray(b.bought)?b.bought:[])])];o.order=Math.max(+a.order||0,+b.order||0)||a.order;
  o.rounds=((+b.played||0)>(+a.played||0)?b.rounds:a.rounds)||[];
  const bestP=x=>x&&typeof x.p==='number'?x.p:-1,fastT=x=>x&&typeof x.t==='number'?x.t:Infinity;
  o.best=bestP(b.best)>bestP(a.best)?b.best:a.best;o.fast=fastT(b.fast)<fastT(a.fast)?b.fast:a.fast;
