@@ -5,7 +5,7 @@ Browserspiel (3D, Fortnite-ähnlich, aber eigener Name und eigene Optik). Alles 
 ## Bisher drin (aus dem Chat "Fortnite-ähnliches Spiel")
 - Sturmzone, Bots, Loot, Truhen, Bauen
 - Shop (Taste B bzw. Knopf "Shop"). Münzen bleiben dauerhaft (seit 19.12.2026): 50 pro Abschuss, Anzeige klein oben rechts unter der Karte (`#coins`). Gespeichert als `save.coinsGot` und `save.coinsSpent` (Kontostand = verdient minus ausgegeben, beim Abgleich jeweils das Maximum)
-- Münz-Skins (`buy: Preis` in SKINS, gekauft in `save.bought`): nur im Shop während der Runde kaufbar, danach für immer freigeschaltet. 6 Stück von 500 bis 6000 Münzen
+- Münz-Skins (`buy: Preis` in SKINS, gekauft in `save.bought`): kaufbar im Hauptmenü über den Knopf „Skin-Shop“ (`#sshop`) und im Shop während der Runde, danach für immer freigeschaltet. 6 Stück von 500 bis 6000 Münzen
 - 29 Waffen inkl. Spitzhacke
 - Häuser, Schiffe, Zelte, Klippen, automatischer Gleiter
 - Freischaltbare eigene Skins, Fortschritt im Browser gespeichert
