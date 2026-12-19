@@ -56,7 +56,7 @@ canvas{touch-action:none}
 #menu{justify-content:safe center!important}#menu>*{flex-shrink:0}
 #skins{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:720px}
 #skins button{margin:0;padding:6px 10px;font-size:13px;background:#e8edf5}#skins button.on{background:#ffd54a;outline:3px solid #fff}#skins button:disabled{opacity:.5;cursor:default}#skins small{display:block;font-weight:400}
-#foes{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:10px}#foes button{margin:0;padding:10px 18px;font-size:16px;background:#e8edf5}#foes button.on{background:#ffd54a;outline:3px solid #fff}
+#foes,#lands{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:10px}#foes button,#lands button{margin:0;padding:10px 18px;font-size:16px;background:#e8edf5}#foes button.on,#lands button.on{background:#ffd54a;outline:3px solid #fff}
 #levels{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 #levels button{margin:0;padding:10px 18px;font-size:16px;background:#e8edf5}#levels small{display:block;font-size:12px;font-weight:400}#levels button.on{background:#ffd54a;outline:3px solid #fff}
 #wardrobe p{margin:10px 0 8px}
@@ -158,7 +158,7 @@ canvas{touch-action:none}
 <div id="menuBtns"><button type="button" id="sshopBtn">Skin-Shop</button><button type="button" id="rankBtn">Rangliste</button></div>
 <p id="th" hidden>Linker Kreis: laufen (ganz außen: sprinten). Übers Bild wischen: umsehen. Feuer halten und wischen: schießen. Bogen: Feuer halten zum Zielen, loslassen zum Schießen. Quer halten spielt sich am besten.</p>
 
-<div id="wardrobe"><p>Wie viele Gegner?</p><div id="foes"></div><p>Schwierigkeit wählen (Leben und Angriffskraft der Gegner):</p><div id="levels"></div></div>
+<div id="wardrobe"><p>Welche Landschaft?</p><div id="lands"></div><p>Wie viele Gegner?</p><div id="foes"></div><p>Schwierigkeit wählen (Leben und Angriffskraft der Gegner):</p><div id="levels"></div></div>
 <button id="go">Spielen</button>
 <div id="wardrobe2"><p>Skins: durch Abschüsse und Siege freischalten. Je cooler der Skin, desto stärker seine Waffen und desto schneller läuft er.</p><div id="skins"></div></div>
 
@@ -370,8 +370,8 @@ function stairs(x,z,dx,height){
 }
 function addCliff(x,z,dir){
  const H=14;
- skin(addBox(18,H-.5,18,0,x,0,z,{hp:1e9}).meshes[0],'rock',0xb9a08a,6);skin(addBox(18,.5,18,0,x,H-.5,z,{hp:1e9}).meshes[0],'grass',0x74c94a,9);
- for(let i=0;i<26;i++){const side=i%3,u=rnd(-8.5,8.5),k=rnd(1,2.6);const px=side===0?x-dir*9:x+u,pz=side===0?z+u:z+(side===1?-9:9);shape(rockGeo,texMat(i%2?0xa8917c:0xc4ac94,'rock'),px,rnd(.3,H-2),pz).scale.set(k,k*1.3,k)}
+ skin(addBox(18,H-.5,18,0,x,0,z,{hp:1e9}).meshes[0],'rock',T().cliff,6);skin(addBox(18,.5,18,0,x,H-.5,z,{hp:1e9}).meshes[0],'grass',T().cliffTop,9);
+ for(let i=0;i<26;i++){const side=i%3,u=rnd(-8.5,8.5),k=rnd(1,2.6);const px=side===0?x-dir*9:x+u,pz=side===0?z+u:z+(side===1?-9:9);shape(rockGeo,texMat(T().cliffRocks[i%2],'rock'),px,rnd(.3,H-2),pz).scale.set(k,k*1.3,k)}
  stairs(x+dir*9,z,dir,H);
  keepOut.push([x-11,x+11,z-11,z+11],dir>0?[x+9,x+43,z-4,z+4]:[x-43,x-9,z-4,z+4]);
  landmarks.push([x,z,18,18,'#8a7f72']);addChest(x-dir*4,z,H);
@@ -446,6 +446,18 @@ const pineGeo=cluster([[needle,0,3.4,0,2.4,2.8],[needle,0,4.9,0,1.9,2.6],[needle
 const oakGeo=cluster([[leaf,0,4.4,0,2],[leaf,1.3,3.8,.3,1.2],[leaf,-1.2,4,-.5,1.3],[leaf,.2,5.7,.2,1.3]]);
 const cloudGeo=cluster([[leaf,0,0,0,6,3],[leaf,6,-.5,1,4,2.4],[leaf,-6,-.6,-1,4.5,2.2]]);
 const cloudMat=new THREE.MeshBasicMaterial({color:0xffffff,fog:false});
+const pillar=new THREE.CylinderGeometry(1,1,1,8);
+const cactusGeo=cluster([[pillar,0,2.2,0,.55,4.4],[leaf,0,4.4,0,.55,.4],[pillar,.8,3.1,0,.3,1.6],[leaf,.8,3.9,0,.3,.3],[leaf,.62,2.38,0,.32,.32],[pillar,-.75,3.5,0,.3,1.4],[leaf,-.75,4.2,0,.3,.3],[leaf,-.58,2.85,0,.32,.32]]);
+// Landschaften: Farben und Bepflanzung der Insel
+const LANDS={
+ normal:{name:'Normal',sky:0x6ec6ff,fog:0xbfe6ff,near:110,far:320,hemi:0x55703a,ground:0x74c94a,shore:0xf0d89a,water:0x2f7fc1,cliff:0xb9a08a,cliffTop:0x74c94a,cliffRocks:[0xa8917c,0xc4ac94],rock:0xaab3bd,trees:170,oak:3,oakC:[0x62c443,0x8fd14f],pineC:[0x2f9e55,0x23864a],trunk:0x7b5230,bushes:90,bushC:[0x4fb548,0x79c94a],map:'#4d8a3a'},
+ eis:{name:'Eis',sky:0xa9d4f0,fog:0xe8f4fc,near:80,far:280,hemi:0xa8c4d8,ground:0xeef6fb,shore:0xd6e8f2,water:0xbfe0f0,cliff:0xa9bccb,cliffTop:0xf4f9fc,cliffRocks:[0x9fb3c4,0xc3d4e1],rock:0xc5d6e3,trees:150,oak:0,pineC:[0x2f6e55,0xdcedf4],trunk:0x6b4a30,bushes:90,bushC:[0xffffff,0xe6f2f8],map:'#dcebf4'},
+ wueste:{name:'Wüste',sky:0x8fd0f5,fog:0xf3e2bd,near:110,far:330,hemi:0xa8885a,ground:0xe6c98a,shore:0xf2dca5,water:0x2fa8c8,cliff:0xd49a5e,cliffTop:0xe6c98a,cliffRocks:[0xc4844a,0xdca26a],rock:0xc9a074,trees:70,cactus:[0x4f9a3a,0x5fae44],trunk:0x4f8f3a,bushes:70,bushC:[0xb59a5a,0xc9a86a],map:'#d8bb78'},
+ wald:{name:'Wald',sky:0x7cc4e6,fog:0xa9d9b4,near:85,far:280,hemi:0x3f6a2a,ground:0x5aa840,shore:0xe2cf92,water:0x2a72ad,cliff:0x9a8a72,cliffTop:0x5aa840,cliffRocks:[0x8f8068,0xa8977c],rock:0x9aa3a8,trees:300,oak:2,oakC:[0x3f9a3a,0x5bb040],pineC:[0x1f7a45,0x17663a],trunk:0x6b4426,bushes:200,bushC:[0x3f8f3a,0x5aa845],map:'#3f7a32'}};
+const LAND_KEYS=['normal','eis','wueste','wald','zufall'];
+let landN='normal',builtLand='normal';
+const pickLand=()=>LANDS[save.land]?save.land:['normal','eis','wueste','wald'][Math.floor(Math.random()*4)];
+const T=()=>LANDS[landN];
 function decorateHouse(x,z,i,wall){
  const roofColor=[0xc0453a,0x3d78b8,0x4f8f5a,0x8a5a3b][(i+1)%4],white=0xfaf6ea;
  const rise=3.2,span=6,len=Math.hypot(span,rise),tilt=Math.atan2(rise,span);
@@ -682,6 +694,9 @@ function loadout(){
 }
 const level=()=>LEVELS[save.level]||LEVELS[2];
 function renderLevels(){
+ const ll=$('lands');ll.innerHTML='';
+ LAND_KEYS.forEach(k=>{const b=document.createElement('button');b.textContent=k==='zufall'?'Zufall 🎲':LANDS[k].name;if(k===(LAND_KEYS.includes(save.land)?save.land:'normal'))b.className='on';
+  b.onclick=()=>{save.land=k;persist();renderLevels();if(LANDS[k]&&state!=='pause'&&builtLand!==k){landN=k;build();camera()}};ll.append(b)});
  const fl=$('foes');fl.innerHTML='';
  FOES.forEach(n=>{const b=document.createElement('button');b.textContent=n?n+' Gegner':'Zufall 🎲';if(n===(FOES.includes(save.foes)?save.foes:40))b.className='on';b.onclick=()=>{save.foes=n;persist();renderLevels()};fl.append(b)});
  const list=$('levels');list.innerHTML='';
@@ -708,10 +723,11 @@ function renderSkins(){
 }
 function build(){
  if(scene)scene.traverse(o=>o.geometry&&o.geometry.dispose());
- scene=new THREE.Scene();scene.background=new THREE.Color(0x6ec6ff);scene.fog=new THREE.Fog(0xbfe6ff,110,320);
- scene.add(new THREE.HemisphereLight(0xffffff,0x55703a,2.2));
+ builtLand=landN;const L=T();
+ scene=new THREE.Scene();scene.background=new THREE.Color(L.sky);scene.fog=new THREE.Fog(L.fog,L.near,L.far);
+ scene.add(new THREE.HemisphereLight(0xffffff,L.hemi,2.2));
  const sun=new THREE.DirectionalLight(0xfff2d0,1.5);sun.position.set(40,80,20);scene.add(sun);
- skin(mesh(HALF*2,2,HALF*2,0,0,-1,0),'grass',0x74c94a,9);mesh(HALF*2+12,1.8,HALF*2+12,0xf0d89a,0,-1.2,0);mesh(900,1,900,0x2f7fc1,0,-2,0);
+ skin(mesh(HALF*2,2,HALF*2,0,0,-1,0),'grass',L.ground,9);mesh(HALF*2+12,1.8,HALF*2+12,L.shore,0,-1.2,0);mesh(900,1,900,L.water,0,-2,0);
  boxes=[];ramps=[];chests=[];tracers=[];keepOut=[];landmarks=[];dropping=true;gliding=false;wingClosed=false;jumpT=0;airT=0;
  for(let i=0;i<14;i++)shape(cloudGeo,cloudMat,rnd(-220,220),rnd(75,100),rnd(-220,220));
  addCliff(-95,-65,1);addCliff(90,55,-1);addCliff(-60,80,1);
@@ -731,15 +747,15 @@ function build(){
  }
  for(let i=0;i<10;i++){const [x,z]=freeSpot(120);addTent(x,z,[0xe0662e,0x2e7dd1,0x3f8f4f,0xc0392b,0xd4ac0d][i%5]);if(i<2)addChest(x,z)}
  for(let i=0;i<3;i++)addChest(...freeSpot(135));
-  for(let i=0;i<170;i++){
+  for(let i=0;i<L.trees;i++){
   const x=rnd(-145,145),z=rnd(-145,145);
   if(inKeepOut(x,z,3)||Math.hypot(x,z)<4)continue;
-  const b=addBox(.8,3,.8,0x7b5230,x,0,z,{wood:true,hp:100});
-  const oak=i%3===0,top=shape(oak?oakGeo:pineGeo,mat(oak?[0x62c443,0x8fd14f][i%2]:[0x2f9e55,0x23864a][i%2]),x,0,z);
+  const b=addBox(.8,3,.8,L.trunk,x,0,z,{wood:true,hp:100});
+  const oak=L.oak&&i%L.oak===0,top=L.cactus?shape(cactusGeo,mat(L.cactus[i%2]),x,0,z):shape(oak?oakGeo:pineGeo,mat(oak?L.oakC[i%2]:L.pineC[i%2]),x,0,z);
   b.meshes[0].geometry=trunkGeo;b.meshes[0].userData.keep=top.userData.keep=true;b.meshes.push(top);
  }
- for(let i=0;i<50;i++){const s=rnd(1.2,3),[x,z]=freeSpot(140);const rock=addBox(s,s*.7,s,0,x,0,z,{hp:1e9}).meshes[0];rock.geometry=rockGeo;rock.material=texMat(0xaab3bd,'rock')}
- for(let i=0;i<90;i++){const [x,z]=freeSpot(145),k=rnd(.4,.9);shape(leaf,mat(i%2?0x4fb548:0x79c94a),x,k*.5,z).scale.set(k,k*.8,k)}
+ for(let i=0;i<50;i++){const s=rnd(1.2,3),[x,z]=freeSpot(140);const rock=addBox(s,s*.7,s,0,x,0,z,{hp:1e9}).meshes[0];rock.geometry=rockGeo;rock.material=texMat(L.rock,'rock')}
+ for(let i=0;i<L.bushes;i++){const [x,z]=freeSpot(145),k=rnd(.4,.9);shape(leaf,mat(L.bushC[i%2]),x,k*.5,z).scale.set(k,k*.8,k)}
  mergeStatic();
  P=makeFighter(0xffa726,rnd(-90,90),rnd(-90,90));
  Object.assign(P,{wood:30,med:1,weapon:2,ammo:WEAPONS.map((w,i)=>i===2?30:0),reserve:WEAPONS.map((w,i)=>i===2?90:0),owned:WEAPONS.map((w,i)=>i===0||i===2),reloadT:0,kills:0});
@@ -1092,7 +1108,7 @@ function hud(){
  $('coins').textContent='🪙 '+coins()+' Münzen';
  $('inv').innerHTML=own.slice(from,from+5).map(i=>{const w=WEAPONS[i],t=`${w.harvest?'1 ':i<10?(i+1)%10+' ':''}${w.name}${w.melee?'':` ${P.ammo[i]}/${P.reserve[i]}`}`;return `<div>${i===P.weapon?'<b>▶ '+t+'</b>':t}</div>`}).join('')+(own.length>5?`<div>(${own.length} Waffen)</div>`:'')+`<div>Holz ${P.wood} | Medikits ${P.med}</div>`;
  const c=$('map').getContext('2d'),k=170/(HALF*2),X=v=>(v+HALF)*k;
- c.fillStyle='#4d8a3a';c.fillRect(0,0,170,170);
+ c.fillStyle=LANDS[builtLand].map;c.fillRect(0,0,170,170);
  for(const [x,z,w,d,col] of landmarks){c.fillStyle=col;c.fillRect(X(x)-w*k/2,X(z)-d*k/2,w*k,d*k)}
  c.fillStyle='#ffc928';for(const h of chests)c.fillRect(X(h.x)-1,X(h.z)-1,2,2);
  c.strokeStyle='#b57bff';c.lineWidth=2;c.beginPath();c.arc(X(s.x),X(s.z),s.r*k,0,7);c.stroke();
@@ -1107,8 +1123,8 @@ function pause(){state='pause';$('result').hidden=true;$('wardrobe').hidden=$('w
 
 renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);document.body.prepend(renderer.domElement);
 cam=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,600);
-build();camera();renderSkins();
-$('go').onclick=e=>{e.target.blur();$('shop').style.display='none';const fresh=state!=='pause';if(fresh){foeN=pickFoes();$('sub').textContent=foeN+' Gegner. Eine Insel. Der Sturm zieht sich zu. Bleib als Letzter übrig.'}if(state==='over'||(fresh&&bots.length!==foeN))build();if(fresh){roundLevel=LEVELS[save.level]?save.level:2;bots.forEach(b=>b.hp=level().hp)}state='play';$('menu').style.display='none';lock()};
+landN=pickLand();build();camera();renderSkins();
+$('go').onclick=e=>{e.target.blur();$('shop').style.display='none';const fresh=state!=='pause';if(fresh){foeN=pickFoes();landN=pickLand();$('sub').textContent=foeN+' Gegner. Landschaft: '+LANDS[landN].name+'. Der Sturm zieht sich zu. Bleib als Letzter übrig.'}if(state==='over'||(fresh&&(bots.length!==foeN||builtLand!==landN)))build();if(fresh){roundLevel=LEVELS[save.level]?save.level:2;bots.forEach(b=>b.hp=level().hp)}state='play';$('menu').style.display='none';lock()};
 renderer.domElement.addEventListener('mousedown',e=>{if(state!=='play')return;if(e.button===0){if(!document.pointerLockElement)lock();mouse=true}});
 addEventListener('mouseup',e=>{if(e.button===0)mouse=false});
 addEventListener('contextmenu',e=>e.preventDefault());

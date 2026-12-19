@@ -29,6 +29,7 @@ Browserspiel (3D, Fortnite-ähnlich, aber eigener Name und eigene Optik). Alles 
 - Punkte pro Runde: Platz bis 70 + Abschüsse bis 30, mal Schwierigkeit (Easy ×0,5, Leicht ×0,75, Mittel ×1, Schwer ×1,5, Extrem schwer ×2), also höchstens 200. Server-Filter in `src/worker.js` entsprechend 0 bis 200.
 - Rangliste: Knopf „Rangliste“ im Menü, Server `GET /api/rangliste?nach=siege|abschuesse|punkte|schnell` (öffentlich, beste 50 + eigener Platz). Werte kommen aus `progress.data`; unplausible Spielstände (mehr Siege als Runden, mehr als 100 Abschüsse pro Runde) werden ausgefiltert. Ohne Server zeigt sie nur die eigenen Werte vom Gerät.
 - Gegnerzahl: im Menü „Wie viele Gegner?“ 40, 60, 80, 100 oder Zufall (`save.foes`, 0 = Zufall). Punkte rechnen mit der gewählten Zahl.
+- Landschaft: im Menü „Welche Landschaft?“ Normal, Eis, Wüste, Wald oder Zufall (`save.land`, `LANDS` in `public/index.html`: Farben, Bäume/Kakteen, Büsche, Kartenfarbe).
 - Lokal testen mit Server: `.claude/launch.json` → `sturminsel-worker` (wrangler dev, Port 8787).
 
 ## Ablauf bei Änderungen
