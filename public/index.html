@@ -65,7 +65,19 @@ canvas{touch-action:none}
 #records div{background:rgba(255,255,255,.08);border-radius:8px;padding:8px 14px;min-width:130px}
 #records small{display:block;font-size:13px;opacity:.85}#records b{display:block;font-size:22px;color:#ffd54a}
 #rnote{flex-basis:100%;font-size:13px;opacity:.7}
-#rankBtn{margin-top:14px;padding:10px 26px;font-size:17px;background:#e8edf5}
+#menuBtns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:14px}#menuBtns button{margin:0;padding:10px 26px;font-size:17px;background:#e8edf5}#menuBtns #sshopBtn{background:#ffd54a}
+#sshop{position:fixed;inset:0;z-index:8;background:rgba(10,18,30,.92);display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:auto;touch-action:pan-y}
+#sshop[hidden]{display:none}
+#sshopBox{position:relative;background:#1d2b3d;border-radius:12px;padding:18px 16px 14px;width:100%;max-width:760px;margin:auto 0;text-align:left}
+#sshopBox h2{margin:0 48px 4px 0;font-size:26px}
+#sshopX{position:absolute;top:8px;right:8px;width:44px;height:44px;margin:0;padding:0;font-size:18px;background:transparent;color:#fff}
+#sshopMoney{margin:0 0 12px;font-size:15px;opacity:.9}#sshopMoney b{color:#ffd54a;font-size:18px}
+#sshopList{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.sCard{background:rgba(255,255,255,.07);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:3px}
+.sCard.on{outline:3px solid #ffd54a}
+.sCard b{font-size:17px}.sCard small{font-size:13px;opacity:.85}.sCard .pr{color:#ffd54a;font-weight:700;font-size:15px;margin-top:4px}
+.sCard button{margin:8px 0 0;padding:10px;font-size:16px;min-height:44px}.sCard button:disabled{opacity:.5;cursor:default}
+#sshopNote{margin:12px 0 0;font-size:12px;opacity:.65}
 #rank{position:fixed;inset:0;z-index:8;background:rgba(10,18,30,.92);display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:auto;touch-action:pan-y}
 #rank[hidden]{display:none}
 #rankBox{position:relative;background:#1d2b3d;border-radius:12px;padding:18px 16px 14px;width:100%;max-width:720px;margin:auto 0;text-align:left}
@@ -129,6 +141,13 @@ canvas{touch-action:none}
 <div id="rankWrap"><table id="rankT"><thead><tr><th>Platz</th><th>Spieler</th><th data-c="siege">Siege</th><th data-c="abschuesse">Abschüsse</th><th data-c="punkte">Beste Runde</th><th data-c="schnell">Schnellster Sieg</th><th data-c="runden">Runden</th></tr></thead><tbody id="rankB"></tbody></table></div>
 <p id="rankNote">Die besten 50 Spieler mit Konto. Wer angemeldet spielt, erscheint automatisch mit seinem Spielernamen.</p>
 </div></div>
+<div id="sshop" hidden><div id="sshopBox" role="dialog" aria-modal="true" aria-labelledby="sshopH">
+<button type="button" id="sshopX" aria-label="Schließen">✕</button>
+<h2 id="sshopH">Skin-Shop</h2>
+<p id="sshopMoney"></p>
+<div id="sshopList"></div>
+<p id="sshopNote">Münzen bekommst du im Spiel: 50 pro Abschuss. Gekaufte Skins bleiben für immer und kommen mit ihren eigenen Waffen.</p>
+</div></div>
 <div id="shop"><h2>Shop</h2><p>Münzen: <b id="money">0</b> · 50 pro besiegtem Gegner · Münzen bleiben auch nach der Runde gespeichert · Das Spiel ist angehalten.</p><button id="close">Zurück zum Spiel</button><div id="list"></div></div>
 <div id="menu">
 <h1>STURMINSEL</h1>
@@ -136,7 +155,7 @@ canvas{touch-action:none}
 <div id="result" hidden></div>
 <div id="records"></div>
 <div id="konto" hidden></div>
-<button type="button" id="rankBtn">Rangliste</button>
+<div id="menuBtns"><button type="button" id="sshopBtn">Skin-Shop</button><button type="button" id="rankBtn">Rangliste</button></div>
 <p id="th" hidden>Linker Kreis: laufen (ganz außen: sprinten). Übers Bild wischen: umsehen. Feuer halten und wischen: schießen. Bogen: Feuer halten zum Zielen, loslassen zum Schießen. Quer halten spielt sich am besten.</p>
 
 <div id="wardrobe"><p>Wie viele Gegner?</p><div id="foes"></div><p>Schwierigkeit wählen (Leben und Angriffskraft der Gegner):</p><div id="levels"></div></div>
@@ -679,10 +698,10 @@ function renderSkins(){
   if(k.monster&&!SKINS[i-1].monster){const h=document.createElement('p');h.textContent=dinosDone?'Monster-Skins 👹':'Monster-Skins (erst alle Skins davor freischalten, auch die Dinos)';list.append(h)}
   if(k.myth&&!SKINS[i-1].myth){const h=document.createElement('p');h.textContent=monstersDone?'Fabelwesen 🐉':'Fabelwesen (erst alle anderen Skins freischalten, auch die Monster)';list.append(h)}
   if(k.hero&&!SKINS[i-1].hero){const h=document.createElement('p');h.textContent=mythsDone?'Superhelden 🦸':'Superhelden (erst alle anderen Skins freischalten, auch die Fabelwesen)';list.append(h)}
-  if(k.buy&&!SKINS[i-1].buy){const h=document.createElement('p');h.textContent='Münz-Skins 🪙 (im Spiel im Shop kaufen, Taste B oder Knopf „Shop“)';list.append(h)}
+  if(k.buy&&!SKINS[i-1].buy){const h=document.createElement('p');h.textContent='Münz-Skins 🪙 (im Skin-Shop kaufen)';list.append(h)}
   if(k.fun&&!SKINS[i-1].fun){const h=document.createElement('p');h.textContent=funOpen?'Quatsch-Skins 🤪':'Quatsch-Skins (erst alle Menschen- und Tier-Skins freischalten)';list.append(h)}
   const need=[k.kills?`${Math.min(save.kills,k.kills)}/${k.kills} Abschüsse`:'',k.wins?`${Math.min(save.wins,k.wins)}/${k.wins} ${k.wins>1?'Siege':'Sieg'}`:''].filter(Boolean).join(', ');
-  b.innerHTML=`${open?'':'🔒 '}${k.name}<small>${k.gun}</small><small>${k.blade}</small><small>Tempo ${Math.round(k.speed*100)} %</small><small>${open?(i===save.skin?'ausgewählt':'wählen'):k.buy?`${k.buy} Münzen · im Shop`:(k.animal&&!humansDone)||(k.dino&&!allDone)||(k.monster&&!dinosDone)||(k.myth&&!monstersDone)||(k.hero&&!mythsDone)||(k.fun&&!funOpen)?'noch gesperrt':need}</small>`;
+  b.innerHTML=`${open?'':'🔒 '}${k.name}<small>${k.gun}</small><small>${k.blade}</small><small>Tempo ${Math.round(k.speed*100)} %</small><small>${open?(i===save.skin?'ausgewählt':'wählen'):k.buy?`${k.buy} Münzen · im Skin-Shop`:(k.animal&&!humansDone)||(k.dino&&!allDone)||(k.monster&&!dinosDone)||(k.myth&&!monstersDone)||(k.hero&&!mythsDone)||(k.fun&&!funOpen)?'noch gesperrt':need}</small>`;
   b.disabled=!open;if(i===save.skin)b.className='on';
   b.onclick=()=>{save.skin=i;persist();applySkin();renderSkins()};list.append(b);
  });
@@ -837,7 +856,7 @@ function renderRecords(){
 function end(win,place){
  state='over';if(win){save.wins++;persist()}
  recordRound(win,place);
- renderSkins();$('wardrobe').hidden=$('wardrobe2').hidden=false;document.exitPointerLock&&document.exitPointerLock();
+ renderSkins();$('wardrobe').hidden=$('wardrobe2').hidden=$('sshopBtn').hidden=false;document.exitPointerLock&&document.exitPointerLock();
  $('menu').style.display='flex';
  $('sub').textContent=(win?'SIEG! Du bist der Letzte auf der Insel.':'Ausgeschieden auf Platz '+place+'.')+' Ausgeschaltete Gegner: '+P.kills;
  $('go').textContent='Neue Runde';
@@ -1084,7 +1103,7 @@ function hud(){
  if(state==='play'&&!P.ground&&wingClosed&&P.vy<0&&P.pos.y-floorAt(P)>5)$('msg').textContent=isTouch?'Tippe „Sprung“ zum Gleiten':'Leertaste zum Gleiten';
 }
 function lock(){if(isTouch)return;try{const r=renderer.domElement.requestPointerLock();r&&r.catch&&r.catch(()=>{})}catch(e){}}
-function pause(){state='pause';$('result').hidden=true;$('wardrobe').hidden=$('wardrobe2').hidden=true;mouse=false;drawing=false;keys={};resetTouch();$('menu').style.display='flex';$('sub').textContent='Pause';$('go').textContent='Weiter';document.exitPointerLock&&document.exitPointerLock()}
+function pause(){state='pause';$('result').hidden=true;$('wardrobe').hidden=$('wardrobe2').hidden=$('sshopBtn').hidden=true;mouse=false;drawing=false;keys={};resetTouch();$('menu').style.display='flex';$('sub').textContent='Pause';$('go').textContent='Weiter';document.exitPointerLock&&document.exitPointerLock()}
 
 renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);document.body.prepend(renderer.domElement);
 cam=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,600);
@@ -1224,6 +1243,31 @@ $('accBox').onsubmit=async e=>{
  finally{$('accGo').disabled=false;renderKonto()}
 };
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&net.timer)pushSave(true)});
+
+// ---------- Skin-Shop im Hauptmenü ----------
+function renderSShop(){
+ $('sshopMoney').innerHTML=`Deine Münzen: <b>🪙 ${coins()}</b>`;
+ const list=$('sshopList');list.innerHTML='';
+ SKINS.forEach((k,i)=>{
+  if(!k.buy)return;
+  const own=bought(k),worn=own&&i===save.skin,c=document.createElement('div');
+  c.className='sCard'+(worn?' on':'');
+  c.innerHTML=`<b>${esc(k.name)}</b><small>Waffe: ${esc(k.gun)}</small><small>Nahkampf: ${esc(k.blade)}</small><small>Tempo ${Math.round(k.speed*100)} %</small><span class="pr">${own?'gekauft':'🪙 '+k.buy+' Münzen'}</span>`;
+  const b=document.createElement('button');b.type='button';
+  if(worn){b.textContent='Trägst du';b.disabled=true}
+  else if(own){b.textContent='Anziehen';b.onclick=()=>{save.skin=i;persist();applySkin();renderSkins();renderSShop()}}
+  else{const n=k.buy-coins();b.textContent=n>0?`Noch ${n} Münzen`:'Kaufen';b.disabled=n>0;b.onclick=()=>{if(coins()<k.buy)return;spend(k.buy);save.bought=[...(Array.isArray(save.bought)?save.bought:[]),k.name];save.skin=i;persist();applySkin();renderSkins();renderSShop()}}
+  c.append(b);list.append(c);
+ });
+ if(!$('sshop').hidden&&!$('sshop').contains(document.activeElement))$('sshopX').focus();
+}
+function openSShop(){renderSShop();$('sshop').hidden=false;setTimeout(()=>$('sshopX').focus(),30)}
+function closeSShop(){$('sshop').hidden=true;$('sshopBtn').focus()}
+$('sshopBtn').onclick=e=>{e.preventDefault();openSShop()};
+$('sshopX').onclick=closeSShop;
+$('sshop').addEventListener('click',e=>{if(e.target.id==='sshop')closeSShop()});
+$('sshop').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')closeSShop()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sshop').hidden)closeSShop()});
 
 // ---------- Rangliste (Menü-Knopf "Rangliste") ----------
 const RANK_COLS=['siege','abschuesse','punkte','schnell','runden'];
