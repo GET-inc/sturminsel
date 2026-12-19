@@ -54,6 +54,7 @@ canvas{touch-action:none}
 #menu{justify-content:safe center!important}#menu>*{flex-shrink:0}
 #skins{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:720px}
 #skins button{margin:0;padding:6px 10px;font-size:13px;background:#e8edf5}#skins button.on{background:#ffd54a;outline:3px solid #fff}#skins button:disabled{opacity:.5;cursor:default}#skins small{display:block;font-weight:400}
+#foes{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:10px}#foes button{margin:0;padding:10px 18px;font-size:16px;background:#e8edf5}#foes button.on{background:#ffd54a;outline:3px solid #fff}
 #levels{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 #levels button{margin:0;padding:10px 18px;font-size:16px;background:#e8edf5}#levels small{display:block;font-size:12px;font-weight:400}#levels button.on{background:#ffd54a;outline:3px solid #fff}
 #wardrobe p{margin:10px 0 8px}
@@ -135,7 +136,7 @@ canvas{touch-action:none}
 <button type="button" id="rankBtn">Rangliste</button>
 <p id="th" hidden>Linker Kreis: laufen (ganz außen: sprinten). Übers Bild wischen: umsehen. Feuer halten und wischen: schießen. Bogen: Feuer halten zum Zielen, loslassen zum Schießen. Quer halten spielt sich am besten.</p>
 
-<div id="wardrobe"><p>Schwierigkeit wählen (Leben und Angriffskraft der Gegner):</p><div id="levels"></div></div>
+<div id="wardrobe"><p>Wie viele Gegner?</p><div id="foes"></div><p>Schwierigkeit wählen (Leben und Angriffskraft der Gegner):</p><div id="levels"></div></div>
 <button id="go">Spielen</button>
 <div id="wardrobe2"><p>Skins: durch Abschüsse und Siege freischalten. Je cooler der Skin, desto stärker seine Waffen und desto schneller läuft er.</p><div id="skins"></div></div>
 
@@ -519,7 +520,9 @@ SKINS.push(
  {name:'Zebra',animal:true,gun:'Streifenblitz',blade:'Zebrahuf',speed:1.92,kills:320,wins:4,shirt:0xf2f2f2,pants:0xe6e6e6,skin:0xf2f2f2,hair:0xf2f2f2,extra:p=>{stripes(p,0x151515);for(const y of [.7,.5])for(const e of [-1,1])p(cube,0x151515,.3,.06,.32,e*.17,y,0);for(let i=0;i<6;i++)p(cube,i%2?0xf2f2f2:0x151515,.07,.16,.12,0,2.16-i*.07,-.06-i*.06);beast(p,{ear:0xf2f2f2,inner:0x151515,muzzle:0x3a3a3a,tail:0xf2f2f2,tip:0x151515})}},
  {name:'Einhorn',animal:true,gun:'Regenbogenkanone',blade:'Einhornspieß',speed:1.95,kills:360,wins:5,shirt:0xfdf4ff,pants:0xe9d8ff,skin:0xffffff,hair:0xffffff,extra:p=>{shine(p,needle,0xffd54a,.08,.5,.08,0,2.3,.14).rotation.x=.4;const rb=[0xff4d6d,0xffa53d,0xffe14d,0x5fe07a,0x4dc3ff,0xb07dff];rb.forEach((c,i)=>shine(p,cube,c,.08,.18,.12,0,2.16-i*.08,-.08-i*.06));eyes(p,0x8a4dff);wings(p,0xffc8f0,true);beast(p,{ear:0xffffff,inner:0xffb3e6,muzzle:0xfff0fa,nose:0xffb3e6,tail:0xff8fd6,tip:0x8fd6ff})}});
 SKINS.push(...DINOS);
-let save={kills:0,wins:0,skin:0,level:2};
+let save={kills:0,wins:0,skin:0,level:2,foes:40};
+const FOES=[40,60,80,100,0];let foeN=40;
+const pickFoes=()=>save.foes>0&&FOES.includes(save.foes)?save.foes:[40,60,80,100][Math.floor(Math.random()*4)];
 try{Object.assign(save,JSON.parse(localStorage.getItem('sturminsel')||'{}'))}catch(e){}
 const persist=()=>{try{localStorage.setItem('sturminsel',JSON.stringify(save))}catch(e){}syncSoon()};
 if(!save.order){if(save.skin>=73)save.skin-=51;else if(save.skin>=22)save.skin+=6;save.order=2}
@@ -638,6 +641,8 @@ function loadout(){
 }
 const level=()=>LEVELS[save.level]||LEVELS[2];
 function renderLevels(){
+ const fl=$('foes');fl.innerHTML='';
+ FOES.forEach(n=>{const b=document.createElement('button');b.textContent=n?n+' Gegner':'Zufall 🎲';if(n===(FOES.includes(save.foes)?save.foes:40))b.className='on';b.onclick=()=>{save.foes=n;persist();renderLevels()};fl.append(b)});
  const list=$('levels');list.innerHTML='';
  LEVELS.forEach((l,i)=>{const b=document.createElement('button');b.innerHTML=`${l.name}<small>${ptsText(l.pts)}</small>`;if(i===save.level)b.className='on';b.onclick=()=>{save.level=i;persist();renderLevels()};list.append(b)});
 }
@@ -719,7 +724,7 @@ function build(){
   P.held.push(model(parts));
  }
  bots=[];
- for(let i=0;i<40;i++){
+ for(let i=0;i<foeN;i++){
   let x,z;do{[x,z]=freeSpot(135)}while(Math.hypot(x-P.pos.x,z-P.pos.z)<45);
   const b=makeFighter([0x7e57c2,0xe53935,0x26a69a,0x3949ab,0xec407a][i%5],x,z);
   Object.assign(b,{tx:x,tz:z,think:rnd(0,1),target:null,react:0,shield:Math.random()<.3?50:0});
@@ -782,7 +787,7 @@ function damage(f,n,by){
 const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 // Schwierigkeit zählt: Easy ×0,5 bis Extrem schwer ×2 (höchstens 200 Punkte)
 let roundLevel=2;
-const roundPoints=(place,kills,lv=LEVELS[roundLevel]||LEVELS[2])=>Math.round(((41-place)/40*70+Math.min(kills*3,30))*lv.pts);
+const roundPoints=(place,kills,lv=LEVELS[roundLevel]||LEVELS[2],n=foeN)=>Math.round(((n+1-place)/n*70+Math.min(kills*3,30))*lv.pts);
 function recordRound(win,place){
  const lv=LEVELS[roundLevel]||LEVELS[2];
  const r={p:roundPoints(place,P.kills,lv),pl:place,k:P.kills,t:Math.round(time),w:win?1:0,lv:roundLevel};
@@ -1053,7 +1058,7 @@ function pause(){state='pause';$('result').hidden=true;$('wardrobe').hidden=$('w
 renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);document.body.prepend(renderer.domElement);
 cam=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,600);
 build();camera();renderSkins();
-$('go').onclick=e=>{e.target.blur();$('shop').style.display='none';const fresh=state!=='pause';if(state==='over')build();if(fresh){roundLevel=LEVELS[save.level]?save.level:2;bots.forEach(b=>b.hp=level().hp)}state='play';$('menu').style.display='none';lock()};
+$('go').onclick=e=>{e.target.blur();$('shop').style.display='none';const fresh=state!=='pause';if(fresh){foeN=pickFoes();$('sub').textContent=foeN+' Gegner. Eine Insel. Der Sturm zieht sich zu. Bleib als Letzter übrig.'}if(state==='over'||(fresh&&bots.length!==foeN))build();if(fresh){roundLevel=LEVELS[save.level]?save.level:2;bots.forEach(b=>b.hp=level().hp)}state='play';$('menu').style.display='none';lock()};
 renderer.domElement.addEventListener('mousedown',e=>{if(state!=='play')return;if(e.button===0){if(!document.pointerLockElement)lock();mouse=true}});
 addEventListener('mouseup',e=>{if(e.button===0)mouse=false});
 addEventListener('contextmenu',e=>e.preventDefault());
@@ -1202,7 +1207,7 @@ function rankRows(list,by){
  let out='',prev=0;
  for(const r of list){
   if(r.platz>prev+1&&prev)out+='<tr class="gap"><td colspan="7">…</td></tr>';
-  out+=`<tr${r.ich?' class="ich"':''}><td>${+r.platz}.</td><td>${esc(r.name)}${r.ich?' (du)':''}</td>${rankCells(r,by)}</tr>`;prev=r.platz;
+  out+=`<tr${r.ich?' class="ich"':''}><td>${+r.platz}.</td><td>${esc(r.name)}${r.ich&&!r.anon?' (du)':''}</td>${rankCells(r,by)}</tr>`;prev=r.platz;
  }
  return out;
 }
@@ -1213,7 +1218,7 @@ async function loadRank(by){
  const info=$('rankInfo'),body=$('rankB');
  if(!net.on){
   info.textContent='Die Rangliste mit allen Spielern gibt es auf sturminselroyale.de. Hier siehst du deine eigenen Werte von diesem Gerät.';
-  const me={platz:1,name:'Du (dieses Gerät)',siege:+save.wins||0,abschuesse:+save.kills||0,runden:+save.played||0,punkte:save.best?+save.best.p:null,zeit:save.fast?+save.fast.t:null,ich:true};
+  const me={platz:1,name:'Spieler unbenannt',siege:+save.wins||0,abschuesse:+save.kills||0,runden:+save.played||0,punkte:save.best?+save.best.p:null,zeit:save.fast?+save.fast.t:null,ich:true};
   body.innerHTML=`<tr class="ich"><td>–</td><td>${esc(me.name)}</td>${rankCells(me,by)}</tr>`;return;
  }
  info.textContent='Lädt …';
@@ -1221,9 +1226,20 @@ async function loadRank(by){
  try{
   const d=await api('rangliste?nach='+encodeURIComponent(by));
   if(id!==rankReq)return;
-  body.innerHTML=rankRows(d.liste||[],by);
-  const mine=(d.liste||[]).find(r=>r.ich);
-  if(!net.user){info.innerHTML='Du bist nicht angemeldet und erscheinst deshalb nicht in der Liste.<button type="button" id="rankIn">Anmelden</button>';$('rankIn').onclick=()=>{closeRank();openAcc('login')}}
+  let liste=d.liste||[];
+  if(!net.user&&(+save.played>0||+save.kills>0||+save.wins>0)){
+   // Ohne Konto: als "Spieler unbenannt" an der richtigen Stelle einsortieren (nur auf diesem Gerät sichtbar)
+   const me={name:'Spieler unbenannt',ich:true,anon:true,siege:+save.wins||0,abschuesse:+save.kills||0,runden:+save.played||0,punkte:save.best?+save.best.p:null,zeit:save.fast?+save.fast.t:null};
+   const key={siege:'siege',abschuesse:'abschuesse',punkte:'punkte',schnell:'zeit',runden:'runden'}[by],low=by==='schnell';
+   if(me[key]!=null){
+    const better=x=>x[key]!=null&&(low?x[key]<me[key]:x[key]>me[key]);
+    const i=liste.filter(better).length;
+    liste=[...liste.slice(0,i),{...me,platz:i+1},...liste.slice(i).map(x=>({...x,platz:x.platz+1}))];
+   }
+  }
+  body.innerHTML=rankRows(liste,by);
+  const mine=liste.find(r=>r.ich&&!r.anon);
+  if(!net.user){info.innerHTML='Du bist nicht angemeldet und erscheinst als „Spieler unbenannt“. Andere sehen dich erst, wenn du dich anmeldest.<button type="button" id="rankIn">Anmelden</button>';$('rankIn').onclick=()=>{closeRank();openAcc('login')}}
   else info.textContent=mine?`Du bist auf Platz ${mine.platz}.`:(by==='schnell'?'Du hast mit Konto noch keine Runde gewonnen.':'Spiel eine Runde, dann erscheinst du hier.');
  }catch(e){if(id!==rankReq)return;info.textContent='Rangliste gerade nicht erreichbar: '+e.message;body.innerHTML=''}
 }

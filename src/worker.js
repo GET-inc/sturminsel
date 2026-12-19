@@ -188,7 +188,7 @@ async function rangliste(db, req, url) {
   const { order, where } = RANG_SORT[nach];
   const me = await currentUser(db, req);
   const myId = me ? me.id : -1;
-  // Der Spielstand kommt vom Browser, daher nur plausible Werte zulassen (höchstens 40 Abschüsse pro Runde).
+  // Der Spielstand kommt vom Browser, daher nur plausible Werte zulassen (höchstens 100 Abschüsse pro Runde, so viele Gegner gibt es höchstens).
   const { results } = await db.prepare(`
     WITH s AS (
       SELECT u.id, u.name,
@@ -201,7 +201,7 @@ async function rangliste(db, req, url) {
     ),
     r AS (
       SELECT *, RANK() OVER (ORDER BY ${order}) AS platz FROM s
-      WHERE n > 0 AND w BETWEEN 0 AND n AND k BETWEEN 0 AND n * 40 ${where}
+      WHERE n > 0 AND w BETWEEN 0 AND n AND k BETWEEN 0 AND n * 100 ${where}
     )
     SELECT platz, name, w, k, n, bp, ft, id = ? AS ich FROM r
     WHERE platz <= ${RANG_TOP} OR id = ?
