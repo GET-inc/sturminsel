@@ -692,7 +692,8 @@ function loadout(){
  const g=WEAPONS.findIndex(w=>w.name===SKINS[save.skin].gun),w=WEAPONS[g];
  const m=WEAPONS.findIndex(x=>x.name===SKINS[save.skin].blade);P.owned=WEAPONS.map((_,i)=>i===m||i===g);P.ammo=WEAPONS.map((_,i)=>i===g?w.mag:0);P.reserve=WEAPONS.map((_,i)=>i===g?w.mag*3:0);P.weapon=g;P.reloadT=0;
 }
-const level=()=>LEVELS[save.level]||LEVELS[2];
+const level=()=>LEVELS[roundLevel]||LEVELS[2];
+const pickLevel=()=>save.level===-1?Math.floor(Math.random()*LEVELS.length):LEVELS[save.level]?save.level:2;
 function renderLevels(){
  const ll=$('lands');ll.innerHTML='';
  LAND_KEYS.forEach(k=>{const b=document.createElement('button');b.textContent=k==='zufall'?'Zufall 🎲':LANDS[k].name;if(k===(LAND_KEYS.includes(save.land)?save.land:'normal'))b.className='on';
@@ -701,6 +702,7 @@ function renderLevels(){
  FOES.forEach(n=>{const b=document.createElement('button');b.textContent=n?n+' Gegner':'Zufall 🎲';if(n===(FOES.includes(save.foes)?save.foes:40))b.className='on';b.onclick=()=>{save.foes=n;persist();renderLevels()};fl.append(b)});
  const list=$('levels');list.innerHTML='';
  LEVELS.forEach((l,i)=>{const b=document.createElement('button');b.innerHTML=`${l.name}<small>${ptsText(l.pts)}</small>`;if(i===save.level)b.className='on';b.onclick=()=>{save.level=i;persist();renderLevels()};list.append(b)});
+ {const b=document.createElement('button');b.innerHTML='Zufall 🎲<small>eine der Stufen</small>';if(save.level===-1)b.className='on';b.onclick=()=>{save.level=-1;persist();renderLevels()};list.append(b)}
 }
 function renderSkins(){
  renderLevels();renderRecords();
@@ -1124,7 +1126,7 @@ function pause(){state='pause';$('result').hidden=true;$('wardrobe').hidden=$('w
 renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);document.body.prepend(renderer.domElement);
 cam=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,600);
 landN=pickLand();build();camera();renderSkins();
-$('go').onclick=e=>{e.target.blur();$('shop').style.display='none';const fresh=state!=='pause';if(fresh){foeN=pickFoes();landN=pickLand();$('sub').textContent=foeN+' Gegner. Landschaft: '+LANDS[landN].name+'. Der Sturm zieht sich zu. Bleib als Letzter übrig.'}if(state==='over'||(fresh&&(bots.length!==foeN||builtLand!==landN)))build();if(fresh){roundLevel=LEVELS[save.level]?save.level:2;bots.forEach(b=>b.hp=level().hp)}state='play';$('menu').style.display='none';lock()};
+$('go').onclick=e=>{e.target.blur();$('shop').style.display='none';const fresh=state!=='pause';if(fresh){foeN=pickFoes();landN=pickLand();roundLevel=pickLevel();$('sub').textContent=foeN+' Gegner ('+LEVELS[roundLevel].name+'). Landschaft: '+LANDS[landN].name+'. Der Sturm zieht sich zu. Bleib als Letzter übrig.'}if(state==='over'||(fresh&&(bots.length!==foeN||builtLand!==landN)))build();if(fresh){bots.forEach(b=>b.hp=level().hp)}state='play';$('menu').style.display='none';lock()};
 renderer.domElement.addEventListener('mousedown',e=>{if(state!=='play')return;if(e.button===0){if(!document.pointerLockElement)lock();mouse=true}});
 addEventListener('mouseup',e=>{if(e.button===0)mouse=false});
 addEventListener('contextmenu',e=>e.preventDefault());
