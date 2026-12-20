@@ -5,7 +5,7 @@ Browserspiel (3D, Fortnite-ähnlich, aber eigener Name und eigene Optik). Alles 
 ## Bisher drin (aus dem Chat "Fortnite-ähnliches Spiel")
 - Sturmzone, Bots, Loot, Truhen, Bauen
 - Shop (Taste B bzw. Knopf "Shop"). Münzen bleiben dauerhaft (seit 19.12.2026): 50 pro Abschuss, Anzeige klein oben rechts unter der Karte (`#coins`). Gespeichert als `save.coinsGot` und `save.coinsSpent` (Kontostand = verdient minus ausgegeben, beim Abgleich jeweils das Maximum)
-- Münz-Skins (`buy: Preis` in SKINS, gekauft in `save.bought`): kaufbar im Hauptmenü über den Knopf „Skin-Shop“ (`#sshop`) und im Shop während der Runde, danach für immer freigeschaltet. 6 Stück von 500 bis 6000 Münzen
+- Münz-Skins (`buy: Preis` in SKINS, gekauft in `save.bought`): kaufbar im Hauptmenü über den Knopf „Skin-Shop“ (`#sshop`) und im Shop während der Runde, danach für immer freigeschaltet. 37 Stück von 300 bis 25000 Münzen (seit 20.12.2026 die 31 neuen im Block „Noch mehr Münz-Skins“ über die Hilfsfunktion `buy`)
 - 29 Waffen inkl. Spitzhacke
 - Häuser, Schiffe, Zelte, Klippen, automatischer Gleiter
 - Freischaltbare eigene Skins, Fortschritt im Browser gespeichert
@@ -29,6 +29,7 @@ Browserspiel (3D, Fortnite-ähnlich, aber eigener Name und eigene Optik). Alles 
 - Punkte pro Runde: Platz bis 70 + Abschüsse bis 30, mal Schwierigkeit (Easy ×0,5, Leicht ×0,75, Mittel ×1, Schwer ×1,5, Extrem schwer ×2), also höchstens 200. Server-Filter in `src/worker.js` entsprechend 0 bis 200.
 - Rangliste: Knopf „Rangliste“ im Menü, Server `GET /api/rangliste?nach=siege|abschuesse|punkte|schnell` (öffentlich, beste 50 + eigener Platz). Werte kommen aus `progress.data`; unplausible Spielstände (mehr Siege als Runden, mehr als 100 Abschüsse pro Runde) werden ausgefiltert. Ohne Server zeigt sie nur die eigenen Werte vom Gerät.
 - Gegnerzahl: im Menü „Wie viele Gegner?“ 40, 60, 80, 100 oder Zufall (`save.foes`, 0 = Zufall). Punkte rechnen mit der gewählten Zahl.
+- Schwierigkeit: Easy bis Extrem schwer oder Zufall (`save.level`, -1 = Zufall, gezogene Stufe in `roundLevel`, danach richten sich Leben, Schaden und Punkte).
 - Landschaft: im Menü „Welche Landschaft?“ Normal, Eis, Wüste, Wald oder Zufall (`save.land`, `LANDS` in `public/index.html`: Farben, Bäume/Kakteen, Büsche, Kartenfarbe).
 - Lokal testen mit Server: `.claude/launch.json` → `sturminsel-worker` (wrangler dev, Port 8787).
 
