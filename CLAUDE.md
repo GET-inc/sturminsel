@@ -5,7 +5,7 @@ Browserspiel (3D, Fortnite-ähnlich, aber eigener Name und eigene Optik). Alles 
 ## Bisher drin (aus dem Chat "Fortnite-ähnliches Spiel")
 - Sturmzone, Bots, Loot, Truhen, Bauen
 - Shop (Taste B bzw. Knopf "Shop"). Münzen bleiben dauerhaft (seit 19.12.2026): 50 pro Abschuss, Anzeige klein oben rechts unter der Karte (`#coins`). Gespeichert als `save.coinsGot` und `save.coinsSpent` (Kontostand = verdient minus ausgegeben, beim Abgleich jeweils das Maximum)
-- Münz-Skins (`buy: Preis` in SKINS, gekauft in `save.bought`): kaufbar im Hauptmenü über den Knopf „Skin-Shop“ (`#sshop`) und im Shop während der Runde, danach für immer freigeschaltet. 37 Stück von 300 bis 25000 Münzen (seit 20.12.2026 die 31 neuen im Block „Noch mehr Münz-Skins“ über die Hilfsfunktion `buy`)
+- Münz-Skins (`buy: Preis` in SKINS, gekauft in `save.bought`): kaufbar im Hauptmenü über den Knopf „Skin-Shop“ (`#sshop`) und im Shop während der Runde, danach für immer freigeschaltet. 38 Stück von 300 bis 25000 Münzen, darunter „Dauerfeuer-Dora“ (7500, SCAR mit unendlich Munition über `endless:true`) (seit 20.12.2026 die 31 neuen im Block „Noch mehr Münz-Skins“ über die Hilfsfunktion `buy`)
 - 29 Waffen inkl. Spitzhacke
 - Häuser, Schiffe, Zelte, Klippen, automatischer Gleiter
 - Freischaltbare eigene Skins, Fortschritt im Browser gespeichert
