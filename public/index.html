@@ -674,11 +674,10 @@ SKINS.push(
  {name:'Münzritter',buy:2500,gun:'Goldtaler-Kanone',blade:'Talerschwert',speed:1.6,shirt:0xd9a520,pants:0x8a6a10,skin:0xf1c9a5,hair:0xd9a520,extra:p=>{p(ball,0xffc400,.54,.5,.54,0,2,-.02);p(cube,0xffc400,.46,.2,.1,0,1.74,.21);p(cube,0x222222,.34,.04,.04,0,1.82,.27);p(pill,0x2e5fb8,.12,.32,.36,0,2.32,-.06);for(const e of [-.38,.38])p(ball,0xffc400,.3,.22,.34,e,1.52,0);shine(p,ball,0xffd54a,.5,.5,.06,-.5,1.1,.22);shine(p,cube,0xb8860b,.12,.28,.04,-.5,1.1,.26)}},
  {name:'Diamantdame Dia',buy:4000,gun:'Diamantstrahl',blade:'Diamantfächer',speed:1.7,shirt:0x9b4dff,pants:0x6a2d8a,skin:0xc98a5e,hair:0x2b1b10,extra:p=>{p(ball,0x2b1b10,.52,.36,.52,0,2.03,-.05);p(pill,0x2b1b10,.42,.7,.2,0,1.6,-.25);eyes(p,0x7afcff);for(let a=0;a<5;a++)shine(p,rockGeo,a===2?0x7afcff:0xdff8ff,.1,a===2?.2:.13,.08,(a-2)*.1,2.2+(a===2?.04:0),.12);for(let a=0;a<5;a++)shine(p,rockGeo,0x7afcff,.07,.07,.05,(a-2)*.07,1.52-Math.abs(a-2)*.02,.2);p(cube,0x9b4dff,.75,.5,.48,0,.75,0)}},
  {name:'Goldkönig Krösus',buy:6000,gun:'Schatzkanone',blade:'Königszepter',speed:1.8,scale:1.15,shirt:0xb3122e,pants:0x5a0a18,skin:0xf1c9a5,hair:0xffffff,extra:p=>{p(pill,0xffd54a,.48,.12,.48,0,2.14,0);for(let a=0;a<6;a++){p(cube,0xffd54a,.08,.24,.08,Math.sin(a*1.047)*.2,2.28,Math.cos(a*1.047)*.2);shine(p,ball,a%2?0xd32f2f:0x2e7dd1,.06,.06,.06,Math.sin(a*1.047)*.2,2.42,Math.cos(a*1.047)*.2)}p(ball,0xffffff,.38,.3,.2,0,1.68,.16);cape(p,0x8a0f0f);p(cube,0xffd54a,.72,.06,.06,0,1.6,-.27);coinBadge(p,0,1.25,.22,.28)}});
-// ---------- Noch mehr Münz-Skins (30 Stück, 300 bis 25000 Münzen) ----------
+// ---------- Noch mehr Münz-Skins (31 Stück, 300 bis 25000 Münzen) ----------
 {
  const hat=(p,c,y=2.1,w=.5,h=.28)=>p(pill,c,w,h,w,0,y,0);
  const brim=(p,c,y=1.98,w=.85)=>p(cube,c,w,.04,w,0,y,0);
- const dots=(p,c,list,z=.22)=>{for(const [x,y] of list)p(ball,c,.1,.1,.04,x,y,z)};
  const antennae=(p,c,tip,glow)=>{for(const e of [-1,1]){p(cube,c,.03,.4,.03,e*.12,2.25,0).rotation.z=-e*.35;glow?shine(p,ball,tip,.1,.1,.1,e*.2,2.45,0):p(ball,tip,.1,.1,.1,e*.2,2.45,0)}};
  const stripesY=(p,c,ys,w=.62)=>{for(const y of ys)p(cube,c,w,.08,.44,0,y,0)};
  const buy=(name,price,gun,gunColor,blade,bladeLook,look,extra)=>{
