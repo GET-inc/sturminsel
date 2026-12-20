@@ -718,6 +718,10 @@ SKINS.push(
  buy('Kronjuwelen-Kaiserin',20000,'Kronjuwelen-Strahl',0xff2d55,'Kaiserinnen-Szepter',[[.1,.1,2,0xffc400,0,0,.8],[.32,.32,.32,0xff2d55,0,0,1.85],[.45,.06,.06,0xffc400,0,0,1.6]],S(0x7a1fa8,0x4a1266,0xc98a5e,0x2b1b10,1.15),p=>{p(ball,0x2b1b10,.52,.36,.52,0,2.03,-.05);p(pill,0xffd54a,.44,.12,.44,0,2.18,0);for(let a=0;a<8;a++){p(needle,0xffd54a,.07,.24,.07,Math.sin(a*.785)*.19,2.32,Math.cos(a*.785)*.19);shine(p,ball,[0xff2d55,0x4dc3ff,0x39ff88][a%3],.06,.06,.06,Math.sin(a*.785)*.19,2.46,Math.cos(a*.785)*.19)}cape(p,0xb3122e);p(cube,0xffffff,.74,.1,.08,0,1.6,-.25);for(let i=0;i<5;i++)shine(p,ball,0xffffff,.07,.07,.05,(i-2)*.08,1.55,.22)});
  buy('Platin-Drache',25000,'Platinfeuer',0xe8f0ff,'Platinklinge',edge(0x5b6270,0xe8f0ff,.16),S(0xb8c4d0,0x8a96a8,0xdfe4ec,0xb8c4d0,1.6),p=>{dino(p,{body:0xdfe4ec,belly:0xffffff,tip:0x8a96a8,eye:0x4dc3ff});horns(p,0xffd54a,.55);wings(p,0xe8f0ff,true);backSpikes(p,0x4dc3ff,8,true);coinBadge(p,0,1.3,.24,.3)});
 }
+// ---------- Dauerfeuer-Skin: SCAR mit unendlich Munition ----------
+WEAPONS.push(skinMelee('Patronen-Keule',140,.42,5,[[.1,.1,1.2,0x3a3a3a,0,0,.5],[.3,.3,.6,0xc9a64a,0,0,1.25],[.32,.08,.62,0x8a6a10,0,0,1.25]]));
+SKINS.push({name:'Dauerfeuer-Dora',buy:7500,endless:true,gun:'SCAR',blade:'Patronen-Keule',speed:1.6,shirt:0x4a5a2a,pants:0x2f3a1c,skin:0xc98a5e,hair:0x2b1b10,extra:p=>{p(ball,0x4a5a2a,.54,.4,.54,0,2.03,-.03);p(cube,0x111111,.48,.12,.06,0,1.92,.22);shine(p,cube,0xff7a1a,.4,.05,.04,0,1.92,.26);for(const e of [-1,1]){const b=p(cube,0x5b3a1e,.1,1.1,.06,e*.12,1.25,.2);b.rotation.z=e*.55;for(let i=0;i<6;i++)shine(p,pill,0xffc400,.05,.1,.05,e*(-.2+i*.08),1.0+i*.1,.25).rotation.z=e*.55}shine(p,leaf,0xffc400,.14,.14,.06,0,1.5,.24);p(cube,0x2f3a1c,.52,.6,.24,0,1.25,-.3)}});
+const endless=i=>!!(SKINS[save.skin]&&SKINS[save.skin].endless&&WEAPONS[i]&&WEAPONS[i].name===SKINS[save.skin].gun);
 const bought=k=>Array.isArray(save.bought)&&save.bought.includes(k.name);
 const reached=k=>save.kills>=(k.kills||0)&&save.wins>=(k.wins||0);
 const tier=k=>k.hero?6:k.myth?5:k.monster?4:k.dino?3:k.fun?2:k.animal?1:0;
@@ -929,7 +933,7 @@ function attack(){
  const w=WEAPONS[P.weapon],i=P.weapon,gun=!w.melee;
  if(P.cd>0||P.reloadT>0)return;
  if(gun&&P.ammo[i]<=0){reload();return}
- P.cd=w.rate;if(gun)P.ammo[i]--;
+ P.cd=w.rate;if(gun&&!endless(i))P.ammo[i]--;
  const dir=new THREE.Vector3();cam.getWorldDirection(dir);
  const eye=P.pos.clone().add(new THREE.Vector3(0,1.6,0));
  const skip=Math.max(0,eye.clone().sub(cam.position).dot(dir));
@@ -1152,7 +1156,7 @@ function hud(){
  $('hp').style.width=P.hp+'%';$('sh').style.width=P.shield+'%';$('hpT').textContent=Math.ceil(P.hp);$('shT').textContent=Math.ceil(P.shield);
  const own=WEAPONS.map((w,i)=>i).filter(i=>P.owned[i]),at=Math.max(0,own.indexOf(P.weapon)),from=clamp(at-2,0,Math.max(0,own.length-5));
  $('coins').textContent='🪙 '+coins()+' Münzen';
- $('inv').innerHTML=own.slice(from,from+5).map(i=>{const w=WEAPONS[i],t=`${w.harvest?'1 ':i<10?(i+1)%10+' ':''}${w.name}${w.melee?'':` ${P.ammo[i]}/${P.reserve[i]}`}`;return `<div>${i===P.weapon?'<b>▶ '+t+'</b>':t}</div>`}).join('')+(own.length>5?`<div>(${own.length} Waffen)</div>`:'')+`<div>Holz ${P.wood} | Medikits ${P.med}</div>`;
+ $('inv').innerHTML=own.slice(from,from+5).map(i=>{const w=WEAPONS[i],t=`${w.harvest?'1 ':i<10?(i+1)%10+' ':''}${w.name}${w.melee?'':endless(i)?' ∞':` ${P.ammo[i]}/${P.reserve[i]}`}`;return `<div>${i===P.weapon?'<b>▶ '+t+'</b>':t}</div>`}).join('')+(own.length>5?`<div>(${own.length} Waffen)</div>`:'')+`<div>Holz ${P.wood} | Medikits ${P.med}</div>`;
  const c=$('map').getContext('2d'),k=170/(HALF*2),X=v=>(v+HALF)*k;
  c.fillStyle=LANDS[builtLand].map;c.fillRect(0,0,170,170);
  for(const [x,z,w,d,col] of landmarks){c.fillStyle=col;c.fillRect(X(x)-w*k/2,X(z)-d*k/2,w*k,d*k)}
