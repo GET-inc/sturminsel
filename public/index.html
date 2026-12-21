@@ -563,7 +563,7 @@ let save={kills:0,wins:0,skin:0,level:2,foes:40};
 const FOES=[40,60,80,100,0];let foeN=40;
 const pickFoes=()=>save.foes>0&&FOES.includes(save.foes)?save.foes:[40,60,80,100][Math.floor(Math.random()*4)];
 // ---------- Spielmodi: Alle gegen alle (wie bisher), Team gegen Team, Bosskampf, Fußball ----------
-const MODES={solo:{name:'Alle gegen alle',info:'jeder gegen jeden'},team:{name:'Team gegen Team',info:'Blau gegen Rot'},boss:{name:'Bosskampf',info:'mit Mitspielern gegen einen Riesen'},fussball:{name:'Fußball',info:'3 gegen 3, schießen erlaubt'}};
+const MODES={solo:{name:'Alle gegen alle',info:'jeder gegen jeden'},team:{name:'Team gegen Team',info:'Blau gegen Rot'},boss:{name:'Bosskampf',info:'mit Mitspielern gegen einen Riesen'},fussball:{name:'Fußball',info:'3 gegen 3 + Torwart'}};
 const MODE_KEYS=Object.keys(MODES);
 let modeN='solo',builtKey='',boss=null,foot=null;
 const pickMode=()=>MODES[save.mode]?save.mode:'solo';
@@ -853,16 +853,17 @@ function build(){
  }
  bots=[];
  // Wer mitspielt: team 0 = dein Team (blau), team 1 = Gegner (rot), ohne team = jeder gegen jeden
- const plan=modeN==='team'?[...Array(foeN/2-1).fill(0),...Array(foeN/2).fill(1)]:modeN==='boss'?Array(4).fill(0):modeN==='fussball'?[0,0,1,1,1]:Array(foeN).fill(undefined);
- const homes=[[-28,11],[-28,-11],[14,0],[28,11],[28,-11]];
+ const plan=modeN==='team'?[...Array(foeN/2-1).fill(0),...Array(foeN/2).fill(1)]:modeN==='boss'?Array(4).fill(0):modeN==='fussball'?[0,0,1,1,1,0,1]:Array(foeN).fill(undefined);
+ const homes=[[-28,11],[-28,-11],[14,0],[28,11],[28,-11],[-FX+1.5,0],[FX-1.5,0]];
  plan.forEach((team,i)=>{
   let x,z,n=0;
   if(modeN==='fussball')[x,z]=homes[i];
   else if(modeN==='boss')do{x=clamp(P.pos.x+rnd(-14,14),-140,140);z=clamp(P.pos.z+rnd(-14,14),-140,140)}while(inKeepOut(x,z,1)&&n++<40);
   else if(modeN==='team')do{[x,z]=freeSpot(135)}while((team?x<30:x>-30)&&n++<200);
   else do{[x,z]=freeSpot(135)}while(Math.hypot(x-P.pos.x,z-P.pos.z)<45);
-  const b=makeFighter(team===0?0x1e88e5:team===1?0xe53935:[0x7e57c2,0xe53935,0x26a69a,0x3949ab,0xec407a][i%5],x,z);
-  Object.assign(b,{tx:x,tz:z,think:rnd(0,1),target:null,react:0,shield:modeN==='fussball'?0:Math.random()<.3?50:0,team,home:[x,z],respawn:0,kickCd:0,brave:modeN==='boss'&&(i===0||(i===1&&Math.random()<.5)),view:45});
+  const keeper=modeN==='fussball'&&i>=5;
+  const b=makeFighter(keeper?(team?0xff9800:0x00bfa5):team===0?0x1e88e5:team===1?0xe53935:[0x7e57c2,0xe53935,0x26a69a,0x3949ab,0xec407a][i%5],x,z);
+  Object.assign(b,{tx:x,tz:z,think:rnd(0,1),target:null,react:0,shield:modeN==='fussball'?0:Math.random()<.3?50:0,team,home:[x,z],respawn:0,kickCd:0,keeper,brave:modeN==='boss'&&(i===0||(i===1&&Math.random()<.5)),view:45});
   if(i%4===0){
    b.melee=i%8?4:5;b.g.remove(b.g.children[4]);
    b.blade=model(b.melee===4?[[.1,.1,.35,0x7b5230,0,0,.1],[.45,.1,.1,0xffd54a,0,0,.3],[.07,.2,1.3,0xdfe8f2,0,0,1]]:[[.12,.12,1.1,0x7b5230,0,0,.45],[.45,.7,.45,0x5b6270,0,0,1.1]],b);
@@ -1192,7 +1193,7 @@ function botAI(b,dt){
 // Fußball-Bots: der Nächste am Ball läuft hin und schießt aufs Tor, die anderen verteidigen oder laufen mit
 function footAI(b){
  const bp=foot.ball.pos,gx=b.team?-FX:FX,dist=f=>Math.hypot(f.pos.x-bp.x,f.pos.z-bp.z);
- const mates=[P,...bots].filter(f=>f.alive&&f.team===b.team);
+ const mates=[P,...bots].filter(f=>f.alive&&f.team===b.team&&!f.keeper);
  if(mates.every(f=>dist(f)>=dist(b))){
   const ex=gx-bp.x,ez=-bp.z,el=Math.hypot(ex,ez)||1,behind=(b.pos.x-bp.x)*ex+(b.pos.z-bp.z)*ez<0;
   b.tx=behind?bp.x:bp.x-ex/el*1.4;b.tz=behind?bp.z:bp.z-ez/el*1.4;return true;
@@ -1200,6 +1201,36 @@ function footAI(b){
  if(mates.filter(f=>f!==P).indexOf(b)===0){b.tx=-gx+(bp.x+gx)*.35;b.tz=bp.z*.5}
  else{b.tx=clamp(bp.x+Math.sign(gx)*10,-FX+3,FX-3);b.tz=bp.z>0?bp.z-10:bp.z+10}
  return false;
+}
+// Torwart: bleibt im Strafraum, fängt den Ball mit den Händen (springt auch hoch) und passt ihn dann zu einem Mitspieler
+const inBox=(x,z,team)=>Math.abs(z)<9&&(team?x>FX-9:x<-FX+9)&&Math.abs(x)<FX+1;
+function keeperAI(b,dt){
+ const bp=foot.ball.pos,s=b.team?1:-1,mine=foot.owner===b;
+ b.catchCd=(b.catchCd||0)-dt;
+ let tx=s*(FX-1.5),tz=clamp(bp.z*.4,-GW+.8,GW-.8),sp=4.5;
+ if(mine){b.holdT-=dt;tx=b.pos.x;tz=b.pos.z;if(b.holdT<=0)keeperPass(b)}
+ else if(inBox(bp.x,bp.z,b.team)&&!(foot.owner&&foot.owner.keeper)){tx=bp.x;tz=bp.z;sp=6.5}
+ tx=s>0?clamp(tx,FX-8.6,FX-.6):clamp(tx,-FX+.6,-FX+8.6);tz=clamp(tz,-8.6,8.6);
+ const dx=tx-b.pos.x,dz=tz-b.pos.z,l=Math.hypot(dx,dz);
+ move(b,l>.3?dx/l*sp:0,l>.3?dz/l*sp:0,dt);
+ b.g.rotation.y=mine?Math.atan2(-s,0):Math.atan2(bp.x-b.pos.x,bp.z-b.pos.z);
+ if(mine||b.catchCd>0||!inBox(b.pos.x,b.pos.z,b.team)||(foot.owner&&foot.owner.keeper))return;
+ const hd=Math.hypot(bp.x-b.pos.x,bp.z-b.pos.z),high=bp.y-b.pos.y;
+ if(hd<3.5&&high>2&&high<5&&b.ground)b.vy=9; // springt zum hohen Ball
+ if(hd<2.2&&high<3.2){
+  const fast=Math.hypot(foot.ball.v.x,foot.ball.v.z)>14;
+  if(Math.random()<(fast?.6:.85)){
+   if(foot.owner===P)say('Der Torwart schnappt dir den Ball weg!');else if(fast)say(b.team?'Gehalten! Der Torwart hat den Ball.':'Super gehalten von deinem Torwart!');
+   foot.owner=b;b.holdT=1.3;foot.ball.v.set(0,0,0);
+  }else b.catchCd=.8;
+ }
+}
+function keeperPass(b){
+ const mates=[P,...bots].filter(f=>f.alive&&f.team===b.team&&f!==b);foot.owner=null;b.catchCd=1.2;
+ const B=foot.ball,t=mates.length?mates[Math.floor(Math.random()*mates.length)]:null;
+ const ex=(t?t.pos.x:0)-B.pos.x,ez=(t?t.pos.z:0)-B.pos.z,el=Math.hypot(ex,ez)||1,sp=clamp(el*.9,10,26);
+ B.v.set(ex/el*sp,clamp(el*.25,3,9),ez/el*sp);
+ if(t===P)say('Der Torwart passt dir den Ball zu!');
 }
 function bossAI(b,dt){
  b.cd-=dt;b.think-=dt;b.stompT-=dt;
@@ -1264,8 +1295,10 @@ function updateFoot(dt){
  for(const f of [P,...bots])if(!f.alive&&(f.respawn-=dt)<=0)revive(f);
  const B=foot.ball,p=B.pos,v=B.v;
  // Ball am Fuß: wer ihn berührt, hat ihn und führt ihn vor sich her, bis er schießt oder ein Gegner ihn wegschnappt
- if(foot.owner===P&&!P.alive)foot.owner=null;
+ if(foot.owner&&!foot.owner.alive)foot.owner=null;
+ const k=foot.owner&&foot.owner.keeper?foot.owner:null;
  if(foot.owner===P){p.set(P.pos.x+Math.sin(yaw)*1.2,BR,P.pos.z+Math.cos(yaw)*1.2);v.set(0,0,0);B.m.rotation.x+=(P.moving?8:0)*dt}
+ else if(k){const r=k.g.rotation.y;p.set(k.pos.x+Math.sin(r)*.7,k.pos.y+1.5,k.pos.z+Math.cos(r)*.7);v.set(0,0,0)} // Torwart hält den Ball in den Händen
  else{v.y-=G*dt;p.addScaledVector(v,dt)}
  if(p.y<BR){p.y=BR;v.y=v.y<-3?-v.y*.5:0}
  if(p.y<=BR+.01){const k=Math.max(0,1-1.3*dt);v.x*=k;v.z*=k}
@@ -1274,7 +1307,8 @@ function updateFoot(dt){
   if(d<BR&&d>1e-6){const nx=dx/d,ny=dy/d,nz=dz/d;p.x+=nx*(BR-d);p.y+=ny*(BR-d);p.z+=nz*(BR-d);const vn=v.x*nx+v.y*ny+v.z*nz;if(vn<0){v.x-=1.7*vn*nx;v.y-=1.7*vn*ny;v.z-=1.7*vn*nz}}
  }
  for(const f of [P,...bots]){
-  if(!f.alive)continue;f.kickCd=(f.kickCd||0)-dt;
+  if(k)break;
+  if(!f.alive||f.keeper)continue;f.kickCd=(f.kickCd||0)-dt;
   const dx=p.x-f.pos.x,dz=p.z-f.pos.z,d=Math.hypot(dx,dz);
   if(d>=1.15||p.y>f.pos.y+2)continue;
   const nx=dx/(d||1),nz=dz/(d||1);p.x=f.pos.x+nx*1.15;p.z=f.pos.z+nz*1.15;
@@ -1335,7 +1369,7 @@ function update(dt){
  if(WEAPONS[P.weapon].arrow&&P.ammo[9]<=0&&P.reserve[9]>0&&P.reloadT<=0)P.reloadT=WEAPONS[9].reload;
  }
  updateArrows(dt);
- for(const b of bots){if(state!=='play')break;if(b.alive&&!dropping)(b.boss?bossAI:botAI)(b,dt)}
+ for(const b of bots){if(state!=='play')break;if(b.alive&&!dropping)(b.boss?bossAI:b.keeper?keeperAI:botAI)(b,dt)}
  if(!dropping&&stormy())updateStorm(dt);
  for(let i=tracers.length-1;i>=0;i--){const tr=tracers[i];if(tr.grow){tr.age=(tr.age||0)+dt;tr.l.scale.setScalar(1+tr.grow*tr.age/.45);tr.l.material.opacity=.8*Math.max(0,1-tr.age/.45)}if((tr.t-=dt)<=0){const l=tr.l;scene.remove(l);l.geometry.dispose();l.material.dispose();tracers.splice(i,1)}}
 }
