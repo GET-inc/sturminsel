@@ -915,8 +915,8 @@ function buildPitch(){
  for(let i=0;i<ico.count;i++){const v=new THREE.Vector3().fromBufferAttribute(ico,i).normalize(),key=v.toArray().map(n=>n.toFixed(2)).join();if(seen.has(key))continue;seen.add(key);const m=new THREE.Mesh(ball,mat(0x1a1a1a));m.scale.setScalar(.5);m.position.copy(v).multiplyScalar(BR*.82);g.add(m)}
  g.position.set(0,BR,0);scene.add(g);
  // weiße Ziellinie: zeigt, wohin der Ball fliegt, solange du ihn hast
- const aim=new THREE.Group(),dotMat=new THREE.MeshBasicMaterial({color:0xffffff,fog:false});
- for(let i=0;i<36;i++){const d=new THREE.Mesh(ball,dotMat);d.scale.setScalar(.22);aim.add(d)}
+ const aim=new THREE.Group(),dotMat=new THREE.MeshBasicMaterial({color:0xffffff,fog:false,depthTest:false,transparent:true,opacity:.9});
+ for(let i=0;i<36;i++){const d=new THREE.Mesh(ball,dotMat);d.scale.setScalar(.34);d.renderOrder=10;aim.add(d)}
  aim.visible=false;scene.add(aim);
  foot={score:[0,0],t:300,owner:null,aim,ball:{m:g,pos:g.position,v:new THREE.Vector3()}};
 }
@@ -1170,7 +1170,7 @@ function botAI(b,dt){
  const chase=b.melee&&b.target&&b.target.alive&&Math.hypot(b.pos.x-storm.x,b.pos.z-storm.z)<storm.r*.95&&(modeN!=='fussball'||b.pos.distanceTo(b.target.pos)<8)&&(modeN!=='boss'||b.brave);
  if(chase){b.tx=b.target.pos.x;b.tz=b.target.pos.z}
  const run=!chase&&modeN==='fussball'&&footAI(b);
- const dx=b.tx-b.pos.x,dz=b.tz-b.pos.z,l=Math.hypot(dx,dz),sp=l>(chase?1.8:run?.3:1)?(chase||run?6:4.5):0;
+ const dx=b.tx-b.pos.x,dz=b.tz-b.pos.z,l=Math.hypot(dx,dz),sp=l>(chase?1.8:run?.3:1)?(foot?(b===foot.owner?(b.team?7.2:6):run?(b.team?8.5:6.5):(b.team?6:4.5)):chase||run?6:4.5):0;
  const px=b.pos.x,pz=b.pos.z;
  move(b,dx/(l||1)*sp,dz/(l||1)*sp,dt);
  if(sp&&b.ground&&Math.hypot(b.pos.x-px,b.pos.z-pz)<sp*dt*.4){b.vy=8;if(Math.random()<.03){b.tx=b.pos.x+rnd(-15,15);b.tz=b.pos.z+rnd(-15,15)}}
@@ -1192,15 +1192,27 @@ function botAI(b,dt){
 }
 // Fußball-Bots: der Nächste am Ball läuft hin und schießt aufs Tor, die anderen verteidigen oder laufen mit
 function footAI(b){
- const bp=foot.ball.pos,gx=b.team?-FX:FX,dist=f=>Math.hypot(f.pos.x-bp.x,f.pos.z-bp.z);
+ const bp=foot.ball.pos,gx=b.team?-FX:FX,dist=f=>Math.hypot(f.pos.x-bp.x,f.pos.z-bp.z),o=foot.owner;
+ if(o===b){
+  // Ball am Fuß: Richtung Tor dribbeln, nah am Tor oder unter Druck gezielt schießen
+  const gd=Math.hypot(gx-b.pos.x,b.pos.z),press=[P,...bots].some(f=>f.alive&&f.team!==b.team&&!f.keeper&&Math.hypot(f.pos.x-b.pos.x,f.pos.z-b.pos.z)<4);
+  if(foot.held<=0&&(gd<(b.team?26:22)||(press&&gd<42&&Math.random()<.03)))botShoot(b,gx);
+  else{if(Math.random()<.02)b.sway=rnd(-8,8);b.tx=gx;b.tz=clamp(b.pos.z*.6+(b.sway||0),-FZ+3,FZ-3)}
+  return true;
+ }
  const mates=[P,...bots].filter(f=>f.alive&&f.team===b.team&&!f.keeper);
- if(mates.every(f=>dist(f)>=dist(b))){
-  const ex=gx-bp.x,ez=-bp.z,el=Math.hypot(ex,ez)||1,behind=(b.pos.x-bp.x)*ex+(b.pos.z-bp.z)*ez<0;
-  b.tx=behind?bp.x:bp.x-ex/el*1.4;b.tz=behind?bp.z:bp.z-ez/el*1.4;return true;
+ if(!(o&&o.team===b.team)&&mates.every(f=>dist(f)>=dist(b))){
+  if(o){b.tx=bp.x;b.tz=bp.z;return true} // Gegner hat den Ball: hinlaufen und wegschnappen
+  b.tx=bp.x;b.tz=bp.z;return true;
  }
  if(mates.filter(f=>f!==P).indexOf(b)===0){b.tx=-gx+(bp.x+gx)*.35;b.tz=bp.z*.5}
  else{b.tx=clamp(bp.x+Math.sign(gx)*10,-FX+3,FX-3);b.tz=bp.z>0?bp.z-10:bp.z+10}
  return false;
+}
+// gezielter Schuss eines Bots: wie beim Spieler auf einer Flugbahn, genau aufs Tor (die Linie sieht man nur bei sich selbst)
+function botShoot(b,gx){
+ const B=foot.ball,tz=rnd(-GW+.8,GW-.8),h=rnd(.6,2.6),ex=gx+Math.sign(gx)-B.pos.x,ez=tz-B.pos.z,el=Math.hypot(ex,ez)||1,sp=b.team?28:24,t=el/sp;
+ B.v.set(ex/el*sp,(h-BR+.5*G*t*t)/t,ez/el*sp);foot.owner=null;b.kickCd=.7;
 }
 // Torwart: bleibt im Strafraum, fängt den Ball mit den Händen (springt auch hoch) und passt ihn dann zu einem Mitspieler
 const inBox=(x,z,team)=>Math.abs(z)<9&&(team?x>FX-9:x<-FX+9)&&Math.abs(x)<FX+1;
@@ -1214,7 +1226,7 @@ function keeperAI(b,dt){
  const dx=tx-b.pos.x,dz=tz-b.pos.z,l=Math.hypot(dx,dz);
  move(b,l>.3?dx/l*sp:0,l>.3?dz/l*sp:0,dt);
  b.g.rotation.y=mine?Math.atan2(-s,0):Math.atan2(bp.x-b.pos.x,bp.z-b.pos.z);
- if(mine||b.catchCd>0||!inBox(b.pos.x,b.pos.z,b.team)||(foot.owner&&foot.owner.keeper))return;
+ if(mine||b.catchCd>0||!inBox(b.pos.x,b.pos.z,b.team)||(foot.owner&&(foot.owner.keeper||foot.owner.team===b.team)))return;
  const hd=Math.hypot(bp.x-b.pos.x,bp.z-b.pos.z),high=bp.y-b.pos.y;
  if(hd<3.5&&high>2&&high<5&&b.ground)b.vy=9; // springt zum hohen Ball
  if(hd<2.2&&high<3.2){
@@ -1300,6 +1312,7 @@ function updateFoot(dt){
  if(foot.owner&&!foot.owner.alive)foot.owner=null;
  const k=foot.owner&&foot.owner.keeper?foot.owner:null;
  if(foot.owner===P){p.set(P.pos.x+Math.sin(yaw)*1.2,BR,P.pos.z+Math.cos(yaw)*1.2);v.set(0,0,0);B.m.rotation.x+=(P.moving?8:0)*dt}
+ else if(foot.owner&&!foot.owner.keeper){const o=foot.owner,a=Math.atan2(o.tx-o.pos.x,o.tz-o.pos.z);p.set(o.pos.x+Math.sin(a)*1.2,BR,o.pos.z+Math.cos(a)*1.2);v.set(0,0,0);B.m.rotation.x+=6*dt}
  else if(k){const r=k.g.rotation.y;p.set(k.pos.x+Math.sin(r)*.7,k.pos.y+1.5,k.pos.z+Math.cos(r)*.7);v.set(0,0,0)} // Torwart hält den Ball in den Händen
  else{v.y-=G*dt;p.addScaledVector(v,dt)}
  if(p.y<BR){p.y=BR;v.y=v.y<-3?-v.y*.5:0}
@@ -1314,13 +1327,12 @@ function updateFoot(dt){
   const dx=p.x-f.pos.x,dz=p.z-f.pos.z,d=Math.hypot(dx,dz);
   if(d>=1.15||p.y>f.pos.y+2)continue;
   const nx=dx/(d||1),nz=dz/(d||1);p.x=f.pos.x+nx*1.15;p.z=f.pos.z+nz*1.15;
-  if(f===P){if(P.kickCd<=0&&p.y<P.pos.y+1.6){if(!foot.owner)say('Du hast den Ball! '+(isTouch?'„Kick“ schießt, „Sprung“ schießt hoch':'E schießt, Leertaste schießt hoch'));foot.owner=P;foot.held=.6}else if(foot.owner!==P){const s=P.moving?9:4;v.x=nx*s;v.z=nz*s}}
-  else if(foot.owner===P&&(foot.held>0||f.team===0)){continue}
-  else if(f.kickCd<=0){
-   if(foot.owner===P){foot.owner=null;P.kickCd=.8;say('Ball verloren!')}
-   f.kickCd=.5;const ex=(f.team?-FX-2:FX+2)-p.x,ez=rnd(-3,3)-p.z,el=Math.hypot(ex,ez)||1,s=el<32?rnd(17,22):rnd(9,13);
-   v.x=ex/el*s;v.z=ez/el*s;v.y=el<32?rnd(1,4):1.5;
-  }else if(foot.owner!==P){v.x=nx*5;v.z=nz*5}
+  const o=foot.owner;
+  if(o===f||(o&&o.team===f.team))continue;
+  if((f.kickCd||0)>0||(o&&foot.held>0)||p.y>f.pos.y+1.6){if(!o){v.x=nx*(f===P&&P.moving?9:4);v.z=nz*(f===P&&P.moving?9:4)}continue}
+  if(o===P){P.kickCd=.8;say('Ball verloren!')}else if(o&&o!==P)o.kickCd=.8;
+  if(f===P)say(o?'Ball erobert! '+(isTouch?'„Kick“ schießt':'E schießt'):'Du hast den Ball! '+(isTouch?'„Kick“ schießt, „Sprung“ schießt hoch':'E schießt, Leertaste schießt hoch'));
+  foot.owner=f;foot.held=f===P?.6:.4;f.sway=rnd(-6,6);
  }
  B.m.rotation.x+=v.z*dt/BR;B.m.rotation.z-=v.x*dt/BR;if(foot.held>0)foot.held-=dt;
  // Ziellinie: Flugbahn des nächsten Schusses
