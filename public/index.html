@@ -159,7 +159,7 @@ canvas{touch-action:none}
 <div id="shop"><h2>Shop</h2><p>Münzen: <b id="money">0</b> · 50 pro besiegtem Gegner · Münzen bleiben auch nach der Runde gespeichert · Das Spiel ist angehalten.</p><button id="close">Zurück zum Spiel</button><div id="list"></div></div>
 <div id="menu">
 <h1>STURMINSEL</h1>
-<div id="ver" style="font-size:12px;opacity:.6">Version 21.12.2026, 17:30 Uhr</div>
+<div id="ver" style="font-size:12px;opacity:.6">Version 21.12.2026, 17:55 Uhr</div>
 <div id="sub">40 Gegner. Eine Insel. Der Sturm zieht sich zu. Bleib als Letzter übrig.</div>
 <div id="result" hidden></div>
 <div id="records"></div>
@@ -1316,11 +1316,13 @@ function pass(){
 }
 function keeperPass(b){
  const mates=[P,...bots].filter(f=>f.alive&&f.team===b.team&&f!==b);foot.owner=null;b.catchCd=1.2;
- // weiter Abstoß: am liebsten zu einem Mitspieler weit vorne (bis über die Mittellinie), der Ball fliegt im Bogen genau zu ihm
- const s=b.team?-1:1,fw=mates.filter(f=>!f.keeper).sort((a,c)=>c.pos.x*s-a.pos.x*s),B=foot.ball;
- const t=fw.length?fw[Math.random()<.7?0:Math.min(fw.length-1,1+Math.floor(Math.random()*2))]:null;
- const ex=(t?t.pos.x+s*2:0)-B.pos.x,ez=(t?t.pos.z:0)-B.pos.z,el=Math.hypot(ex,ez)||1,sp=clamp(el*.75,12,30),ft=el/sp;
- B.v.set(ex/el*sp,clamp(G*ft/2,3,16),ez/el*sp);
+ // Abstoß dorthin, wo jemand frei steht: nah oder weit, je nachdem, wer den meisten Platz zu den Gegnern hat (weiter vorne zählt etwas mehr)
+ const s=b.team?-1:1,B=foot.ball,opp=[P,...bots].filter(f=>f.alive&&f.team!==b.team&&!f.keeper);
+ const free=f=>Math.min(15,...opp.map(o=>Math.hypot(o.pos.x-f.pos.x,o.pos.z-f.pos.z)));
+ let t=null,best=-1e9;for(const f of mates.filter(f=>!f.keeper)){const sc=free(f)+f.pos.x*s*.05+rnd(0,3);if(sc>best){best=sc;t=f}}
+ const ex=(t?t.pos.x+s*1.5:0)-B.pos.x,ez=(t?t.pos.z:0)-B.pos.z,el=Math.hypot(ex,ez)||1;
+ if(el<22){const sp=clamp(el*1.1+4,10,22);B.v.set(ex/el*sp,1.5,ez/el*sp)} // kurzer, flacher Abstoß
+ else{const sp=clamp(el*.75,12,30),ft=el/sp;B.v.set(ex/el*sp,clamp(G*ft/2,3,16),ez/el*sp)} // langer Abstoß im Bogen
  if(t===P)say('Der Torwart passt dir den Ball zu!');
 }
 function bossAI(b,dt){
