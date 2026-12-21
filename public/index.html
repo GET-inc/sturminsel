@@ -1284,7 +1284,9 @@ function revive(f,quiet){
 }
 function kickoff(){foot.owner=null;foot.ball.pos.set(0,BR,0);foot.ball.v.set(0,0,0);for(const f of [P,...bots])revive(f,true)}
 function footEnd(){const [a,b]=foot.score;end(a>b,1,a===b)}
-const kickVel=()=>new THREE.Vector3(Math.sin(yaw)*23,4+clamp(pitch+.25,0,1)*14,Math.cos(yaw)*23);
+const kickVel=()=>new THREE.Vector3(Math.sin(yaw)*23,4+clamp(pitch+.3,0,1)*20,Math.cos(yaw)*23);
+// Hochschuss (Leertaste bzw. „Sprung“, solange du den Ball hast): fliegt steil und weit nach oben
+function lob(){const B=foot.ball;foot.owner=null;P.kickCd=.5;B.v.set(Math.sin(yaw)*15,16,Math.cos(yaw)*15);say('Hochschuss!')}
 function kick(){
  const B=foot.ball;if(!P.alive)return;
  if(Math.hypot(B.pos.x-P.pos.x,B.pos.z-P.pos.z)>2.6||B.pos.y>P.pos.y+2.5){say('Zu weit weg vom Ball');return}
@@ -1312,7 +1314,7 @@ function updateFoot(dt){
   const dx=p.x-f.pos.x,dz=p.z-f.pos.z,d=Math.hypot(dx,dz);
   if(d>=1.15||p.y>f.pos.y+2)continue;
   const nx=dx/(d||1),nz=dz/(d||1);p.x=f.pos.x+nx*1.15;p.z=f.pos.z+nz*1.15;
-  if(f===P){if(P.kickCd<=0&&p.y<P.pos.y+1.6){if(!foot.owner)say('Du hast den Ball! '+(isTouch?'„Kick“':'E')+' zum Schießen');foot.owner=P;foot.held=.6}else if(foot.owner!==P){const s=P.moving?9:4;v.x=nx*s;v.z=nz*s}}
+  if(f===P){if(P.kickCd<=0&&p.y<P.pos.y+1.6){if(!foot.owner)say('Du hast den Ball! '+(isTouch?'„Kick“ schießt, „Sprung“ schießt hoch':'E schießt, Leertaste schießt hoch'));foot.owner=P;foot.held=.6}else if(foot.owner!==P){const s=P.moving?9:4;v.x=nx*s;v.z=nz*s}}
   else if(foot.owner===P&&(foot.held>0||f.team===0)){continue}
   else if(f.kickCd<=0){
    if(foot.owner===P){foot.owner=null;P.kickCd=.8;say('Ball verloren!')}
@@ -1446,6 +1448,7 @@ function press(code){
  if(code==='KeyP'||code==='Escape')pause();
  if(code==='Swap'||code==='KeyF')cycle(1);
  if(code==='KeyB')openShop();
+ if(code==='Space'&&foot&&foot.owner===P){lob();return}
  if(code==='Space'){if(P.ground||airT<.12||P.pos.y-floorAt(P)<=2.5)jumpT=.15;else{gliding=!gliding;wingClosed=!gliding}}
 }
 const touches={};
