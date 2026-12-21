@@ -915,8 +915,8 @@ function buildPitch(){
  for(let i=0;i<ico.count;i++){const v=new THREE.Vector3().fromBufferAttribute(ico,i).normalize(),key=v.toArray().map(n=>n.toFixed(2)).join();if(seen.has(key))continue;seen.add(key);const m=new THREE.Mesh(ball,mat(0x1a1a1a));m.scale.setScalar(.5);m.position.copy(v).multiplyScalar(BR*.82);g.add(m)}
  g.position.set(0,BR,0);scene.add(g);
  // weiße Ziellinie: zeigt, wohin der Ball fliegt, solange du ihn hast
- const aim=new THREE.Group(),dotMat=new THREE.MeshBasicMaterial({color:0xffffff,fog:false,depthTest:false,transparent:true,opacity:.9});
- for(let i=0;i<36;i++){const d=new THREE.Mesh(ball,dotMat);d.scale.setScalar(.34);d.renderOrder=10;aim.add(d)}
+ const aim=new THREE.Group(),dotMat=new THREE.MeshBasicMaterial({color:0xffffff,fog:false});
+ for(let i=0;i<36;i++){const d=new THREE.Mesh(ball,dotMat);d.scale.setScalar(.22);aim.add(d)}
  aim.visible=false;scene.add(aim);
  foot={score:[0,0],t:300,owner:null,aim,ball:{m:g,pos:g.position,v:new THREE.Vector3()}};
 }
