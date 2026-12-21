@@ -871,8 +871,8 @@ function build(){
    b.blade=model(b.melee===4?[[.1,.1,.35,0x7b5230,0,0,.1],[.45,.1,.1,0xffd54a,0,0,.3],[.07,.2,1.3,0xdfe8f2,0,0,1]]:[[.12,.12,1.1,0x7b5230,0,0,.45],[.45,.7,.45,0x5b6270,0,0,1.1]],b);
    b.blade.rotation.x=-.6;
   }
-  else if(modeN==='team'){
-   // Team gegen Team: jeder Bot bekommt eine andere Waffe
+  else if(modeN==='team'||modeN==='boss'){
+   // Team gegen Team und Boss-Mitspieler: jeder Bot bekommt eine andere Waffe
    const w=WEAPONS[BOT_GUNS[Math.floor(Math.random()*BOT_GUNS.length)]];b.wpn=w;b.g.remove(b.g.children[4]);
    if(w.look){const [c,len,t,twin]=w.look,parts=[[t,t,len,c,0,0,.2],[.1,.25,.12,0x222222,0,-.2,.05]];if(twin)parts.push([t,t,len,c,-1.1,0,.2]);if(w.bolt)parts.push([.9,.07,.07,0x222222,0,0,.5]);model(parts,b)}else model(SCAR,b);
   }
