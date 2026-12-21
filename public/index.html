@@ -877,7 +877,11 @@ function build(){
   let bx,bz,n=0;do{[bx,bz]=freeSpot(110)}while(Math.hypot(bx-P.pos.x,bz-P.pos.z)<70&&n++<200);
   const B=boss=makeFighter(0x4a148c,bx,bz);B.g.scale.setScalar(5);
   Object.assign(B,{size:5,boss:true,ghost:true,team:1,tx:bx,tz:bz,think:0,target:null,react:0,shield:0,stompT:5,view:90});
-  B.g.remove(B.g.children[4]);model(SCAR,B);
+  B.g.remove(B.g.children[4]);
+  // Waffen des Kolosses: Sturmblaster (Explosionsschüsse) und Riesenaxt für den Nahkampf
+  B.gun=model([[.32,.32,1.3,0x2b1b3a,0,0,.3],[.4,.4,.3,0x4a148c,0,0,.95],[.18,.18,.5,0xc04dff,0,0,1.3],[.12,.3,.14,0x222222,0,-.24,0],[.06,.2,.6,0xc04dff,0,.2,.3]],B);
+  B.gun.children.forEach((m,i)=>{if(i===2||i===4)m.material=new THREE.MeshBasicMaterial({color:0xd27bff})});
+  B.axe=model([[.12,.12,1.7,0x3a2a1a,0,0,.6],[.12,1,.8,0xcfd8e3,0,.35,1.35],[.14,.12,.84,0xc04dff,0,.85,1.35]],B);B.axe.visible=false;B.axe.rotation.x=-.6;
   for(const e of [-1,1]){part(needle,0x1a1a1a,.13,.45,.13,e*.2,2.25,0,B.g).rotation.z=-e*.45;const eye=new THREE.Mesh(ball,new THREE.MeshBasicMaterial({color:0xff1500}));eye.scale.set(.12,.08,.06);eye.position.set(e*.09,1.9,.22);B.g.add(eye)}
   const aura=new THREE.Mesh(haloGeo,foeMat);aura.position.y=1.1;aura.scale.set(.8,1.25,.8);B.g.add(aura);
   bots.push(B);
@@ -1200,21 +1204,34 @@ function bossAI(b,dt){
  }
  const t=b.target;let vx=0,vz=0;
  if(t&&t.alive){
-  const dx=t.pos.x-b.pos.x,dz=t.pos.z-b.pos.z,l=Math.hypot(dx,dz)||1;
+  const dx=t.pos.x-b.pos.x,dz=t.pos.z-b.pos.z,l=Math.hypot(dx,dz)||1,close=l<14;
   b.g.rotation.y=Math.atan2(dx,dz);
-  if(l>8){const sp=mad?4.6:3.3;vx=dx/l*sp;vz=dz/l*sp}
-  if(b.cd<=0&&l<85){
-   b.cd=mad?.75:1.2;
+  if(close!==b.axe.visible){b.axe.visible=close;b.gun.visible=!close;b.cd=Math.max(b.cd,.4)}
+  if(l>(close?4:8)){const sp=(mad?4.6:3.3)*(close?1.3:1);vx=dx/l*sp;vz=dz/l*sp}
+  if(b.cd<=0&&close){
+   // Axthieb: trifft alles vor ihm im Umkreis von 9 m
+   b.cd=mad?1:1.4;b.swing=.5;
+   for(const f of [P,...bots])if(f!==b&&f.alive&&!friends(f,b)){const ex=f.pos.x-b.pos.x,ez=f.pos.z-b.pos.z,el=Math.hypot(ex,ez);if(el<9&&f.pos.y-b.pos.y<7&&ex*dx+ez*dz>-el*l*.2){damage(f,f===P?30*level().dmg:70,b);f.vy=6}}
+  }else if(b.cd<=0&&l<85){
+   b.cd=mad?.8:1.3;
    for(let k=0;k<3;k++){
-    const o=b.pos.clone().setY(b.pos.y+6.2),d=t.pos.clone().setY(t.pos.y+1.2).sub(o).normalize().add(new THREE.Vector3(rnd(-1,1),rnd(-1,1),rnd(-1,1)).multiplyScalar(.05)).normalize();
-    const h=trace(o,d,100,b);tracer(o,o.clone().addScaledVector(d,h.t),0xff3b30);
-    if(h.f)damage(h.f,h.f===P?7*level().dmg:22,b);else if(h.box&&h.box.built){h.box.hp-=60;if(h.box.hp<=0)removeBox(h.box)}
+    const o=b.pos.clone().setY(b.pos.y+6.2),d=t.pos.clone().setY(t.pos.y+1.2).sub(o).normalize().add(new THREE.Vector3(rnd(-1,1),rnd(-1,1),rnd(-1,1)).multiplyScalar(.04)).normalize();
+    const h=trace(o,d,100,b),at=o.clone().addScaledVector(d,h.t);tracer(o,at,0xd27bff);bossBlast(b,at);
    }
   }
   if(b.stompT<=0&&b.ground&&l<18){b.stompT=mad?5:7.5;b.vy=9;b.stomping=true;if(Math.hypot(P.pos.x-b.pos.x,P.pos.z-b.pos.z)<35)say('Der Koloss springt! Spring auch, sonst erwischt dich die Druckwelle!')}
  }
+ if(b.swing>0)b.swing-=dt;
+ b.axe.rotation.x=b.swing>0?-1.6+3.2*(1-b.swing/.5):-.6;
  move(b,vx,vz,dt);
  if(b.stomping&&b.ground)stomp(b);
+}
+// Sturmblaster-Schuss: kleine Explosion am Einschlag
+function bossBlast(b,at){
+ const m=new THREE.Mesh(new THREE.SphereGeometry(1.8,12,8),new THREE.MeshBasicMaterial({color:0xc04dff,transparent:true,opacity:.7}));
+ m.position.copy(at);scene.add(m);tracers.push({l:m,t:.18});
+ for(const x of boxes.slice())if(x.built&&Math.hypot(at.x-clamp(at.x,x.x0,x.x1),at.y-clamp(at.y,x.y0,x.y1),at.z-clamp(at.z,x.z0,x.z1))<3.5){x.hp-=80;if(x.hp<=0)removeBox(x)}
+ for(const f of [P,...bots])if(f!==b&&f.alive&&!friends(f,b)&&at.distanceTo(f.pos.clone().setY(f.pos.y+1))<3.5)damage(f,f===P?9*level().dmg:28,b);
 }
 function stomp(b){
  b.stomping=false;
@@ -1349,8 +1366,9 @@ function pause(){state='pause';$('result').hidden=true;$('wardrobe').hidden=$('w
 renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);document.body.prepend(renderer.domElement);
 cam=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,600);
 landN=pickLand();modeN=pickMode();build();camera();renderSkins();
+const bossLife=()=>{const w=WEAPONS.find(x=>x.name===SKINS[save.skin].gun)||WEAPONS[2],dps=w.dmg*w.pellets/w.rate*(1+(w.blast?1:0));return Math.round(Math.max(level().hp*150,dps*40*level().dmg))};
 const intro=()=>({team:'Team gegen Team: Besiegt alle Roten!',boss:'Besiegt den Sturmkoloss! Spring hoch, wenn er stampft.',fussball:'Wer zuerst 3 Tore schießt, gewinnt! '+(isTouch?'„Kick“':'E')+' schießt den Ball.'})[modeN];
-$('go').onclick=e=>{e.target.blur();$('shop').style.display='none';const fresh=state!=='pause';if(fresh){foeN=pickFoes();landN=pickLand();modeN=pickMode();roundLevel=pickLevel();$('sub').textContent=foeN+' Gegner ('+LEVELS[roundLevel].name+'). Landschaft: '+LANDS[landN].name+'. Der Sturm zieht sich zu. Bleib als Letzter übrig.'}if(state==='over'||(fresh&&builtKey!==modeN+landN+foeN))build();if(fresh){bots.forEach(b=>b.hp=b.maxHp=b.boss?level().hp*60:level().hp);document.querySelector('#touch [data-k="KeyE"]').textContent=foot?'Kick':'Truhe'}state='play';$('menu').style.display='none';lock();if(fresh&&intro()){say(intro());msgT=5}};
+$('go').onclick=e=>{e.target.blur();$('shop').style.display='none';const fresh=state!=='pause';if(fresh){foeN=pickFoes();landN=pickLand();modeN=pickMode();roundLevel=pickLevel();$('sub').textContent=foeN+' Gegner ('+LEVELS[roundLevel].name+'). Landschaft: '+LANDS[landN].name+'. Der Sturm zieht sich zu. Bleib als Letzter übrig.'}if(state==='over'||(fresh&&builtKey!==modeN+landN+foeN))build();if(fresh){bots.forEach(b=>b.hp=b.maxHp=b.boss?bossLife():level().hp);document.querySelector('#touch [data-k="KeyE"]').textContent=foot?'Kick':'Truhe'}state='play';$('menu').style.display='none';lock();if(fresh&&intro()){say(intro());msgT=5}};
 renderer.domElement.addEventListener('mousedown',e=>{if(state!=='play')return;if(e.button===0){if(!document.pointerLockElement)lock();mouse=true}});
 addEventListener('mouseup',e=>{if(e.button===0)mouse=false});
 addEventListener('contextmenu',e=>e.preventDefault());
