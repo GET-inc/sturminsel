@@ -159,7 +159,7 @@ canvas{touch-action:none}
 <div id="shop"><h2>Shop</h2><p>Münzen: <b id="money">0</b> · 50 pro besiegtem Gegner · Münzen bleiben auch nach der Runde gespeichert · Das Spiel ist angehalten.</p><button id="close">Zurück zum Spiel</button><div id="list"></div></div>
 <div id="menu">
 <h1>STURMINSEL</h1>
-<div id="ver" style="font-size:12px;opacity:.6">Version 21.12.2026, 14:45 Uhr</div>
+<div id="ver" style="font-size:12px;opacity:.6">Version 21.12.2026, 17:30 Uhr</div>
 <div id="sub">40 Gegner. Eine Insel. Der Sturm zieht sich zu. Bleib als Letzter übrig.</div>
 <div id="result" hidden></div>
 <div id="records"></div>
@@ -573,6 +573,8 @@ const MODES={solo:{name:'Alle gegen alle',info:'jeder gegen jeden'},team:{name:'
 const MODE_KEYS=Object.keys(MODES);
 let modeN='solo',builtKey='',boss=null,foot=null;
 const pickMode=()=>MODES[save.mode]?save.mode:'solo';
+const rollMode=()=>save.mode==='zufall'?MODE_KEYS[Math.floor(Math.random()*MODE_KEYS.length)]:pickMode(); // Zufall lost beim Start einen Spielmodus aus
+const selMode=()=>save.mode==='zufall'?'zufall':pickMode();
 const TEAM=15; // Team gegen Team: 15 gegen 15 (du + 14 Mitspieler gegen 15), Gegner wahlweise 0, 5 oder 10 mehr
 const pickPlus=()=>save.teamPlus===-1?[0,5,10][Math.floor(Math.random()*3)]:[0,5,10].includes(save.teamPlus)?save.teamPlus:0;
 const BOT_GUNS=[2,10,11,12,13,14,15,16,17,18,24,25,26,27,28];
@@ -766,13 +768,14 @@ const level=()=>LEVELS[roundLevel]||LEVELS[2];
 const pickLevel=()=>save.level===-1?Math.floor(Math.random()*LEVELS.length):LEVELS[save.level]?save.level:2;
 function renderLevels(){
  const ml=$('modes');ml.innerHTML='';
- MODE_KEYS.forEach(k=>{const b=document.createElement('button');b.innerHTML=`${MODES[k].name}<small>${MODES[k].info}</small>`;if(k===pickMode())b.className='on';
+ MODE_KEYS.forEach(k=>{const b=document.createElement('button');b.innerHTML=`${MODES[k].name}<small>${MODES[k].info}</small>`;if(k===selMode())b.className='on';
   b.onclick=()=>{save.mode=k;persist();renderLevels();if(state!=='pause'&&modeN!==k){modeN=k;build();camera()}};ml.append(b)});
- const fixed=pickMode()!=='solo';$('foesL').hidden=fixed;$('foes').style.display=fixed?'none':'';
- const isTeam=pickMode()==='team';$('plusL').hidden=!isTeam;$('plus').style.display=isTeam?'':'none';
+ {const b=document.createElement('button');b.innerHTML='Zufall 🎲<small>einer der Modi</small>';if(save.mode==='zufall')b.className='on';b.onclick=()=>{save.mode='zufall';persist();renderLevels()};ml.append(b)}
+ const rnd0=selMode()==='zufall',fixed=pickMode()!=='solo'&&!rnd0;$('foesL').hidden=fixed;$('foes').style.display=fixed?'none':'';
+ const isTeam=pickMode()==='team'||rnd0;$('plusL').hidden=!isTeam;$('plus').style.display=isTeam?'':'none';
  const pl=$('plus');pl.innerHTML='';
  [[0,'gleich viele'],[5,'5 mehr als ihr'],[10,'10 mehr als ihr'],[-1,'eins davon']].forEach(([n,t])=>{const b=document.createElement('button');b.innerHTML=n<0?`Zufall 🎲<small>${t}</small>`:`${TEAM} gegen ${TEAM+n}<small>${t}</small>`;if(n===([0,5,10,-1].includes(save.teamPlus)?save.teamPlus:0))b.className='on';b.onclick=()=>{save.teamPlus=n;persist();renderLevels()};pl.append(b)});
- const isBoss=pickMode()==='boss';$('alliesL').hidden=!isBoss;$('allies').style.display=isBoss?'':'none';
+ const isBoss=pickMode()==='boss'||rnd0;$('alliesL').hidden=!isBoss;$('allies').style.display=isBoss?'':'none';
  const al=$('allies');al.innerHTML='';
  [[10,'Riese etwas schwächer'],[15,'Riese etwas stärker']].forEach(([n,t])=>{const b=document.createElement('button');b.innerHTML=`${n} Mitspieler<small>${t}</small>`;if(n===pickAllies())b.className='on';b.onclick=()=>{save.allies=n;persist();renderLevels();if(state!=='pause'&&modeN==='boss'){foeN=n;build();camera()}};al.append(b)});
  const ll=$('lands');ll.innerHTML='';
@@ -1521,7 +1524,7 @@ landN=pickLand();modeN=pickMode();build();camera();renderSkins();
 const bossLife=()=>{const w=WEAPONS.find(x=>x.name===SKINS[save.skin].gun)||WEAPONS[2],dps=w.dmg*w.pellets/w.rate*(1+(w.blast?1:0));return Math.round(Math.max(level().hp*50,dps*18*level().dmg)*bossPow())};
 const intro=()=>({team:'Team gegen Team: Besiegt alle Roten!',boss:'Besiegt den Sturmkoloss! Spring hoch, wenn er stampft.',fussball:'Wer zuerst 3 Tore schießt, gewinnt! '+(isTouch?'„Kick“ schießt, „Pass“ passt.':'E schießt, Q passt.')})[modeN];
 $('leave').onclick=e=>{e.stopPropagation();if(state!=='play')return;end(false,bots.filter(b=>b.alive).length+1);$('sub').textContent='Du hast das Spiel verlassen. Ausgeschaltete Gegner: '+P.kills};
-$('go').onclick=e=>{e.target.blur();$('shop').style.display='none';const fresh=state!=='pause';if(fresh){modeN=pickMode();foeN=modeN==='team'?TEAM*2+pickPlus():modeN==='boss'?pickAllies():pickFoes();landN=pickLand();roundLevel=pickLevel();$('sub').textContent=(modeN==='team'?TEAM+' gegen '+(foeN-TEAM):modeN==='boss'?'Du + '+foeN+' Mitspieler gegen den Riesen':foeN+' Gegner')+' ('+LEVELS[roundLevel].name+'). Landschaft: '+LANDS[landN].name+'. Der Sturm zieht sich zu. Bleib als Letzter übrig.'}if(state==='over'||(fresh&&builtKey!==modeN+landN+foeN))build();if(fresh){bots.forEach(b=>b.hp=b.maxHp=b.boss?bossLife():level().hp);document.querySelector('#touch [data-k="KeyE"]').textContent=foot?'Kick':'Truhe';document.querySelector('#touch [data-k="KeyQ"]').textContent=foot?'Pass':'Wand'}state='play';$('menu').style.display='none';lock();if(fresh&&intro()){say(intro());msgT=5}};
+$('go').onclick=e=>{e.target.blur();$('shop').style.display='none';const fresh=state!=='pause';if(fresh){modeN=rollMode();foeN=modeN==='team'?TEAM*2+pickPlus():modeN==='boss'?pickAllies():pickFoes();landN=pickLand();roundLevel=pickLevel();$('sub').textContent=(save.mode==='zufall'?'Zufall: '+MODES[modeN].name+'. ':'')+(modeN==='team'?TEAM+' gegen '+(foeN-TEAM):modeN==='boss'?'Du + '+foeN+' Mitspieler gegen den Riesen':foeN+' Gegner')+' ('+LEVELS[roundLevel].name+'). Landschaft: '+LANDS[landN].name+'. Der Sturm zieht sich zu. Bleib als Letzter übrig.'}if(state==='over'||(fresh&&builtKey!==modeN+landN+foeN))build();if(fresh){bots.forEach(b=>b.hp=b.maxHp=b.boss?bossLife():level().hp);document.querySelector('#touch [data-k="KeyE"]').textContent=foot?'Kick':'Truhe';document.querySelector('#touch [data-k="KeyQ"]').textContent=foot?'Pass':'Wand'}state='play';$('menu').style.display='none';lock();if(fresh&&intro()){say(intro());msgT=5}};
 renderer.domElement.addEventListener('mousedown',e=>{if(state!=='play')return;if(!P.alive&&modeN==='team'){nextSpec();return}if(e.button===0){if(!document.pointerLockElement)lock();mouse=true}});
 addEventListener('mouseup',e=>{if(e.button===0)mouse=false});
 addEventListener('contextmenu',e=>e.preventDefault());
