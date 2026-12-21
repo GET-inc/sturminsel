@@ -945,6 +945,7 @@ function tracer(a,b,color=0xfff176){const l=new THREE.Line(new THREE.BufferGeome
 
 function damage(f,n,by){
  if(!f.alive||state!=='play'||friends(f,by))return;
+ if(f.boss)n*=.5; // der Sturmkoloss bekommt nur halben Schaden (Schüsse, Explosionen und Nahkampf)
  const s=by==='storm'?0:Math.min(f.shield,n);f.shield-=s;f.hp-=n-s;
  if(f===P)hurtT=.4;
  if(f.hp>0){if(f!==P&&by&&by!=='storm'&&!f.target){f.target=by;f.react=.6}return}
