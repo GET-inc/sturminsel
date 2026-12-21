@@ -157,7 +157,7 @@ canvas{touch-action:none}
 <div id="shop"><h2>Shop</h2><p>Münzen: <b id="money">0</b> · 50 pro besiegtem Gegner · Münzen bleiben auch nach der Runde gespeichert · Das Spiel ist angehalten.</p><button id="close">Zurück zum Spiel</button><div id="list"></div></div>
 <div id="menu">
 <h1>STURMINSEL</h1>
-<div id="ver" style="font-size:12px;opacity:.6">Version 21.12.2026, 14:05 Uhr</div>
+<div id="ver" style="font-size:12px;opacity:.6">Version 21.12.2026, 14:10 Uhr</div>
 <div id="sub">40 Gegner. Eine Insel. Der Sturm zieht sich zu. Bleib als Letzter übrig.</div>
 <div id="result" hidden></div>
 <div id="records"></div>
@@ -1034,6 +1034,7 @@ function say(t){$('msg').textContent=t;msgT=2}
 
 function attack(){
  if(!P.alive)return;
+ if(modeN==='team'&&(dropping||gliding)){if(msgT<=0)say('Bei Team gegen Team kannst du erst nach der Landung schießen');return} // Team gegen Team: kein Schießen aus der Luft (Absprung und Gleiter)
  const w=WEAPONS[P.weapon],i=P.weapon,gun=!w.melee;
  if(P.cd>0||P.reloadT>0)return;
  if(gun&&P.ammo[i]<=0){reload();return}
