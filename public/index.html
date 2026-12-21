@@ -853,7 +853,7 @@ function build(){
  }
  bots=[];
  // Wer mitspielt: team 0 = dein Team (blau), team 1 = Gegner (rot), ohne team = jeder gegen jeden
- const plan=modeN==='team'?[...Array(foeN/2-1).fill(0),...Array(foeN/2).fill(1)]:modeN==='boss'?Array(9).fill(0):modeN==='fussball'?[0,0,1,1,1]:Array(foeN).fill(undefined);
+ const plan=modeN==='team'?[...Array(foeN/2-1).fill(0),...Array(foeN/2).fill(1)]:modeN==='boss'?Array(4).fill(0):modeN==='fussball'?[0,0,1,1,1]:Array(foeN).fill(undefined);
  const homes=[[-20,8],[-20,-8],[10,0],[20,8],[20,-8]];
  plan.forEach((team,i)=>{
   let x,z,n=0;
