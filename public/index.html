@@ -569,7 +569,7 @@ let modeN='solo',builtKey='',boss=null,foot=null;
 const pickMode=()=>MODES[save.mode]?save.mode:'solo';
 const stormy=()=>modeN==='solo'||modeN==='team';
 const friends=(a,b)=>!!a&&!!b&&a!==b&&a.team!=null&&a.team===b.team;
-const FX=35,FZ=22,GW=5,GH=3.4,BR=.7; // Spielfeld halbe Länge/Breite, Tor halbe Breite/Höhe, Ballradius
+const FX=48,FZ=30,GW=5,GH=3.4,BR=.7; // Spielfeld halbe Länge/Breite, Tor halbe Breite/Höhe, Ballradius
 try{Object.assign(save,JSON.parse(localStorage.getItem('sturminsel')||'{}'))}catch(e){}
 const coins=()=>Math.max(0,(+save.coinsGot||0)-(+save.coinsSpent||0));
 const spend=n=>{save.coinsSpent=(+save.coinsSpent||0)+n;persist()};
@@ -827,9 +827,9 @@ function build(){
  for(let i=0;i<50;i++){const s=rnd(1.2,3),[x,z]=freeSpot(140);const rock=addBox(s,s*.7,s,0,x,0,z,{hp:1e9}).meshes[0];rock.geometry=rockGeo;rock.material=texMat(L.rock,'rock')}
  for(let i=0;i<L.bushes;i++){const [x,z]=freeSpot(145),k=rnd(.4,.9);shape(leaf,mat(L.bushC[i%2]),x,k*.5,z).scale.set(k,k*.8,k)}
  mergeStatic();
- P=makeFighter(0xffa726,...(modeN==='fussball'?[-10,0]:modeN==='team'?[rnd(-120,-60),rnd(-90,90)]:[rnd(-90,90),rnd(-90,90)]));
+ P=makeFighter(0xffa726,...(modeN==='fussball'?[-14,0]:modeN==='team'?[rnd(-120,-60),rnd(-90,90)]:[rnd(-90,90),rnd(-90,90)]));
  Object.assign(P,{wood:30,med:1,weapon:2,ammo:WEAPONS.map((w,i)=>i===2?30:0),reserve:WEAPONS.map((w,i)=>i===2?90:0),owned:WEAPONS.map((w,i)=>i===0||i===2),reloadT:0,kills:0});
- P.pos.y=modeN==='fussball'?0:60;P.team=modeN==='solo'?undefined:0;P.home=[-10,0];P.respawn=0;if(modeN==='fussball')dropping=false;
+ P.pos.y=modeN==='fussball'?0:60;P.team=modeN==='solo'?undefined:0;P.home=[-14,0];P.respawn=0;if(modeN==='fussball')dropping=false;
  applySkin();
  P.wing=new THREE.Group();P.wing.position.y=3.4;P.wing.visible=false;P.g.add(P.wing);
  for(const e of [-1,1]){const half=mesh(2,.08,1.4,e<0?0xe53935:0xffd54a,e*.98,0,0,P.wing);half.rotation.z=-e*.22;const rope=mesh(.03,1.8,.03,0x222222,e*.75,-1,0,P.wing);rope.rotation.z=e*.55}
@@ -854,7 +854,7 @@ function build(){
  bots=[];
  // Wer mitspielt: team 0 = dein Team (blau), team 1 = Gegner (rot), ohne team = jeder gegen jeden
  const plan=modeN==='team'?[...Array(foeN/2-1).fill(0),...Array(foeN/2).fill(1)]:modeN==='boss'?Array(4).fill(0):modeN==='fussball'?[0,0,1,1,1]:Array(foeN).fill(undefined);
- const homes=[[-20,8],[-20,-8],[10,0],[20,8],[20,-8]];
+ const homes=[[-28,11],[-28,-11],[14,0],[28,11],[28,-11]];
  plan.forEach((team,i)=>{
   let x,z,n=0;
   if(modeN==='fussball')[x,z]=homes[i];
@@ -913,7 +913,11 @@ function buildPitch(){
  const ico=new THREE.IcosahedronGeometry(1,0).attributes.position,seen=new Set();
  for(let i=0;i<ico.count;i++){const v=new THREE.Vector3().fromBufferAttribute(ico,i).normalize(),key=v.toArray().map(n=>n.toFixed(2)).join();if(seen.has(key))continue;seen.add(key);const m=new THREE.Mesh(ball,mat(0x1a1a1a));m.scale.setScalar(.5);m.position.copy(v).multiplyScalar(BR*.82);g.add(m)}
  g.position.set(0,BR,0);scene.add(g);
- foot={score:[0,0],t:300,ball:{m:g,pos:g.position,v:new THREE.Vector3()}};
+ // weiße Ziellinie: zeigt, wohin der Ball fliegt, solange du ihn hast
+ const aim=new THREE.Group(),dotMat=new THREE.MeshBasicMaterial({color:0xffffff,fog:false});
+ for(let i=0;i<36;i++){const d=new THREE.Mesh(ball,dotMat);d.scale.setScalar(.22);aim.add(d)}
+ aim.visible=false;scene.add(aim);
+ foot={score:[0,0],t:300,owner:null,aim,ball:{m:g,pos:g.position,v:new THREE.Vector3()}};
 }
 function addChest(x,z,y=0){
  const m=new THREE.Group();m.position.set(x,y,z);scene.add(m);
@@ -945,7 +949,7 @@ function tracer(a,b,color=0xfff176){const l=new THREE.Line(new THREE.BufferGeome
 
 function damage(f,n,by){
  if(!f.alive||state!=='play'||friends(f,by))return;
- if(f.boss)n*=.5; // der Sturmkoloss bekommt nur halben Schaden (Schüsse, Explosionen und Nahkampf)
+ if(f.boss)n*=.75; // der Sturmkoloss bekommt nur drei Viertel des Schadens (Schüsse, Explosionen und Nahkampf)
  const s=by==='storm'?0:Math.min(f.shield,n);f.shield-=s;f.hp-=n-s;
  if(f===P)hurtT=.4;
  if(f.hp>0){if(f!==P&&by&&by!=='storm'&&!f.target){f.target=by;f.react=.6}return}
@@ -1109,6 +1113,7 @@ function openShop(){state='shop';mouse=false;drawing=false;keys={};resetTouch();
 function closeShop(){state='play';$('shop').style.display='none';lock()}
 function cycle(step){const n=WEAPONS.length;do{P.weapon=(P.weapon+step+n)%n}while(!P.owned[P.weapon]);P.reloadT=0}
 function construct(ramp){
+ if(foot){say('Beim Fußball kann man nicht bauen.');return}
  if(P.wood<10){say('Zu wenig Holz – hau Bäume mit Spitzhacke oder Skin-Klinge!');return}
  const q=((Math.round(yaw/(Math.PI/2))%4)+4)%4,[dx,dz]=[[0,1],[1,0],[0,-1],[-1,0]][q];
  const x=P.pos.x+dx*(ramp?2.8:2.2),z=P.pos.z+dz*(ramp?2.8:2.2),y=Math.max(0,P.pos.y);
@@ -1246,18 +1251,22 @@ function revive(f,quiet){
  f.alive=true;f.g.visible=true;f.hp=f.maxHp||100;f.shield=0;f.vy=0;f.respawn=0;f.target=null;f.pos.set(f.home[0],0,f.home[1]);f.g.position.copy(f.pos);
  if(f===P){yaw=Math.PI/2;pitch=-.25;if(!quiet)say('Weiter geht’s!')}
 }
-function kickoff(){foot.ball.pos.set(0,BR,0);foot.ball.v.set(0,0,0);for(const f of [P,...bots])revive(f,true)}
+function kickoff(){foot.owner=null;foot.ball.pos.set(0,BR,0);foot.ball.v.set(0,0,0);for(const f of [P,...bots])revive(f,true)}
 function footEnd(){const [a,b]=foot.score;end(a>b,1,a===b)}
+const kickVel=()=>new THREE.Vector3(Math.sin(yaw)*23,4+clamp(pitch+.25,0,1)*14,Math.cos(yaw)*23);
 function kick(){
  const B=foot.ball;if(!P.alive)return;
  if(Math.hypot(B.pos.x-P.pos.x,B.pos.z-P.pos.z)>2.6||B.pos.y>P.pos.y+2.5){say('Zu weit weg vom Ball');return}
- B.v.set(Math.sin(yaw)*23,4+clamp(pitch+.25,0,1)*14,Math.cos(yaw)*23);say('Schuss!');
+ foot.owner=null;P.kickCd=.5;B.v.copy(kickVel());say('Schuss!');
 }
 function updateFoot(dt){
  foot.t-=dt;
  for(const f of [P,...bots])if(!f.alive&&(f.respawn-=dt)<=0)revive(f);
  const B=foot.ball,p=B.pos,v=B.v;
- v.y-=G*dt;p.addScaledVector(v,dt);
+ // Ball am Fuß: wer ihn berührt, hat ihn und führt ihn vor sich her, bis er schießt oder ein Gegner ihn wegschnappt
+ if(foot.owner===P&&!P.alive)foot.owner=null;
+ if(foot.owner===P){p.set(P.pos.x+Math.sin(yaw)*1.2,BR,P.pos.z+Math.cos(yaw)*1.2);v.set(0,0,0);B.m.rotation.x+=(P.moving?8:0)*dt}
+ else{v.y-=G*dt;p.addScaledVector(v,dt)}
  if(p.y<BR){p.y=BR;v.y=v.y<-3?-v.y*.5:0}
  if(p.y<=BR+.01){const k=Math.max(0,1-1.3*dt);v.x*=k;v.z*=k}
  for(const b of boxes){
@@ -1269,13 +1278,18 @@ function updateFoot(dt){
   const dx=p.x-f.pos.x,dz=p.z-f.pos.z,d=Math.hypot(dx,dz);
   if(d>=1.15||p.y>f.pos.y+2)continue;
   const nx=dx/(d||1),nz=dz/(d||1);p.x=f.pos.x+nx*1.15;p.z=f.pos.z+nz*1.15;
-  if(f===P){const s=P.moving?9:4;v.x=nx*s;v.z=nz*s}
+  if(f===P){if(P.kickCd<=0&&p.y<P.pos.y+1.6){if(!foot.owner)say('Du hast den Ball! '+(isTouch?'„Kick“':'E')+' zum Schießen');foot.owner=P;foot.held=.6}else if(foot.owner!==P){const s=P.moving?9:4;v.x=nx*s;v.z=nz*s}}
+  else if(foot.owner===P&&(foot.held>0||f.team===0)){continue}
   else if(f.kickCd<=0){
-   f.kickCd=.5;const ex=(f.team?-FX-2:FX+2)-p.x,ez=rnd(-3,3)-p.z,el=Math.hypot(ex,ez)||1,s=el<28?rnd(17,22):rnd(9,13);
-   v.x=ex/el*s;v.z=ez/el*s;v.y=el<28?rnd(1,4):1.5;
-  }else{v.x=nx*5;v.z=nz*5}
+   if(foot.owner===P){foot.owner=null;P.kickCd=.8;say('Ball verloren!')}
+   f.kickCd=.5;const ex=(f.team?-FX-2:FX+2)-p.x,ez=rnd(-3,3)-p.z,el=Math.hypot(ex,ez)||1,s=el<32?rnd(17,22):rnd(9,13);
+   v.x=ex/el*s;v.z=ez/el*s;v.y=el<32?rnd(1,4):1.5;
+  }else if(foot.owner!==P){v.x=nx*5;v.z=nz*5}
  }
- B.m.rotation.x+=v.z*dt/BR;B.m.rotation.z-=v.x*dt/BR;
+ B.m.rotation.x+=v.z*dt/BR;B.m.rotation.z-=v.x*dt/BR;if(foot.held>0)foot.held-=dt;
+ // Ziellinie: Flugbahn des nächsten Schusses
+ foot.aim.visible=foot.owner===P;
+ if(foot.aim.visible){const q=p.clone(),w=kickVel();for(const d of foot.aim.children){for(let k=0;k<2;k++){if(q.y>BR||w.y>0){w.y-=G*.025;q.addScaledVector(w,.025);if(q.y<BR)q.y=BR}else q.addScaledVector(w,.025).setY(BR)}d.position.copy(q)}}
  if(Math.abs(p.x)>FX+.8&&Math.abs(p.z)<GW&&p.y<GH){
   const t=p.x>0?0:1;foot.score[t]++;
   if(foot.score[t]>=3){footEnd();return}
