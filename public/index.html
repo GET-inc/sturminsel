@@ -855,7 +855,7 @@ function build(){
  }
  bots=[];
  // Wer mitspielt: team 0 = dein Team (blau), team 1 = Gegner (rot), ohne team = jeder gegen jeden
- const plan=modeN==='team'?[...Array(TEAM-1).fill(0),...Array(TEAM).fill(1)]:modeN==='boss'?Array(4).fill(0):modeN==='fussball'?[0,0,1,1,1,0,1]:Array(foeN).fill(undefined);
+ const plan=modeN==='team'?[...Array(TEAM-1).fill(0),...Array(TEAM).fill(1)]:modeN==='boss'?Array(10).fill(0):modeN==='fussball'?[0,0,1,1,1,0,1]:Array(foeN).fill(undefined);
  const homes=[[-28,11],[-28,-11],[14,0],[28,11],[28,-11],[-FX+1.5,0],[FX-1.5,0]];
  plan.forEach((team,i)=>{
   let x,z,n=0;
@@ -865,7 +865,7 @@ function build(){
   else do{[x,z]=freeSpot(135)}while(Math.hypot(x-P.pos.x,z-P.pos.z)<45);
   const keeper=modeN==='fussball'&&i>=5;
   const b=makeFighter(keeper?(team?0xff9800:0x00bfa5):team===0?0x1e88e5:team===1?0xe53935:[0x7e57c2,0xe53935,0x26a69a,0x3949ab,0xec407a][i%5],x,z);
-  Object.assign(b,{tx:x,tz:z,think:rnd(0,1),target:null,react:0,shield:modeN==='fussball'?0:Math.random()<.3?50:0,team,home:[x,z],respawn:0,kickCd:0,keeper,brave:modeN==='boss'&&(i===0||(i===1&&Math.random()<.5)),view:45});
+  Object.assign(b,{tx:x,tz:z,think:rnd(0,1),target:null,react:0,shield:modeN==='fussball'?0:Math.random()<.3?50:0,team,home:[x,z],respawn:0,kickCd:0,keeper,brave:modeN==='boss'&&(i<2||(i===2&&Math.random()<.5)),view:45});
   if(i%4===0){
    b.melee=i%8?4:5;b.g.remove(b.g.children[4]);
    b.blade=model(b.melee===4?[[.1,.1,.35,0x7b5230,0,0,.1],[.45,.1,.1,0xffd54a,0,0,.3],[.07,.2,1.3,0xdfe8f2,0,0,1]]:[[.12,.12,1.1,0x7b5230,0,0,.45],[.45,.7,.45,0x5b6270,0,0,1.1]],b);
@@ -956,7 +956,7 @@ function trace(o,d,range,shooter){
 function tracer(a,b,color=0xfff176){const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints([a,b]),new THREE.LineBasicMaterial({color}));scene.add(l);tracers.push({l,t:.06})}
 
 function damage(f,n,by){
- if(!f.alive||state!=='play'||friends(f,by))return;
+ if(!f.alive||state!=='play'||friends(f,by)||f.keeper)return; // Torwart kann man nicht ausschalten
  if(f.boss)n*=.75; // der Sturmkoloss bekommt nur drei Viertel des Schadens (Schüsse, Explosionen und Nahkampf)
  const s=by==='storm'?0:Math.min(f.shield,n);f.shield-=s;f.hp-=n-s;
  if(f===P)hurtT=.4;
