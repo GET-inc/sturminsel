@@ -107,7 +107,7 @@ canvas{touch-action:none}
 <body>
 <div id="hurt"></div><div id="cross"></div>
 <div class="p" id="top"></div>
-<div class="p" id="boss" hidden>Sturmkoloss<div class="bar"><i id="bossHp" style="background:#e53935;width:100%"></i></div></div>
+<div class="p" id="boss" hidden>Sturmkoloss <span id="bossPct"></span><div class="bar"><i id="bossHp" style="background:#e53935;width:100%"></i></div></div>
 <canvas id="map" width="170" height="170"></canvas>
 <div class="p" id="stats">Leben <span id="hpT"></span><div class="bar"><i id="hp" style="background:#4cd964"></i></div>Schild <span id="shT"></span><div class="bar"><i id="sh" style="background:#4aa8ff"></i></div></div>
 <div class="p" id="inv"></div>
@@ -955,9 +955,10 @@ function trace(o,d,range,shooter){
 }
 function tracer(a,b,color=0xfff176){const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints([a,b]),new THREE.LineBasicMaterial({color}));scene.add(l);tracers.push({l,t:.06})}
 
+let bossHit=0;
 function damage(f,n,by){
  if(!f.alive||state!=='play'||friends(f,by)||f.keeper)return; // Torwart kann man nicht ausschalten
- if(f.boss)n*=.65; // der Sturmkoloss bekommt nur 65 % des Schadens (Schüsse, Explosionen und Nahkampf)
+ if(f.boss){n*=.7;if(by===P)bossHit=.12} // der Sturmkoloss bekommt nur 70 % des Schadens; Treffer von dir lassen den Balken aufblitzen (Schüsse, Explosionen und Nahkampf)
  const s=by==='storm'?0:Math.min(f.shield,n);f.shield-=s;f.hp-=n-s;
  if(f===P)hurtT=.4;
  if(f.hp>0){if(f!==P&&by&&by!=='storm'&&!f.target){f.target=by;f.react=.6}return}
@@ -1433,7 +1434,7 @@ function hud(){
   :modeN==='boss'?`Dein Team: ${mine}  |  Kills: ${P.kills}${dropping?'  |  Absprung …':''}`
   :foot?`Blau ${foot.score[0]} : ${foot.score[1]} Rot  |  ${fmt(Math.max(0,foot.t))}  |  Kills: ${P.kills}`
   :`Übrig: ${alive}  |  Kills: ${P.kills}  |  ${sw}`;
- $('boss').hidden=!(boss&&state!=='menu');if(boss)$('bossHp').style.width=Math.max(0,boss.hp/(boss.maxHp||1)*100)+'%';
+ $('boss').hidden=!(boss&&state!=='menu');if(boss){const q=Math.max(0,boss.hp/(boss.maxHp||1)*100);$('bossHp').style.width=q+'%';$('bossPct').textContent=q.toFixed(1)+' %';bossHit-=1/60;$('bossHp').style.background=bossHit>0?'#fff':'#e53935'}
  $('hp').style.width=P.hp+'%';$('sh').style.width=P.shield+'%';$('hpT').textContent=Math.ceil(P.hp);$('shT').textContent=Math.ceil(P.shield);
  const own=WEAPONS.map((w,i)=>i).filter(i=>P.owned[i]),at=Math.max(0,own.indexOf(P.weapon)),from=clamp(at-2,0,Math.max(0,own.length-5));
  $('coins').textContent='🪙 '+coins()+' Münzen';
