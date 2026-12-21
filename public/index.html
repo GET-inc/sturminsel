@@ -862,7 +862,7 @@ function build(){
   else if(modeN==='team')do{[x,z]=freeSpot(135)}while((team?x<30:x>-30)&&n++<200);
   else do{[x,z]=freeSpot(135)}while(Math.hypot(x-P.pos.x,z-P.pos.z)<45);
   const b=makeFighter(team===0?0x1e88e5:team===1?0xe53935:[0x7e57c2,0xe53935,0x26a69a,0x3949ab,0xec407a][i%5],x,z);
-  Object.assign(b,{tx:x,tz:z,think:rnd(0,1),target:null,react:0,shield:modeN==='fussball'?0:Math.random()<.3?50:0,team,home:[x,z],respawn:0,kickCd:0,view:modeN==='boss'?70:45});
+  Object.assign(b,{tx:x,tz:z,think:rnd(0,1),target:null,react:0,shield:modeN==='fussball'?0:Math.random()<.3?50:0,team,home:[x,z],respawn:0,kickCd:0,brave:modeN==='boss'&&(i===0||(i===1&&Math.random()<.5)),view:45});
   if(i%4===0){
    b.melee=i%8?4:5;b.g.remove(b.g.children[4]);
    b.blade=model(b.melee===4?[[.1,.1,.35,0x7b5230,0,0,.1],[.45,.1,.1,0xffd54a,0,0,.3],[.07,.2,1.3,0xdfe8f2,0,0,1]]:[[.12,.12,1.1,0x7b5230,0,0,.45],[.45,.7,.45,0x5b6270,0,0,1.1]],b);
@@ -1157,9 +1157,11 @@ function botAI(b,dt){
   if(out){b.tx=storm.x+rnd(-.4,.4)*storm.r;b.tz=storm.z+rnd(-.4,.4)*storm.r}
   else if(near){b.tx=b.pos.x+rnd(-10,10);b.tz=b.pos.z+rnd(-10,10)}
   else if(Math.hypot(b.tx-b.pos.x,b.tz-b.pos.z)<3||Math.random()<.06){b.tx=storm.nx+rnd(-.8,.8)*storm.nr;b.tz=storm.nz+rnd(-.8,.8)*storm.nr}
-  if(modeN==='boss'&&boss&&boss.alive){const a=Math.atan2(b.pos.z-boss.pos.z,b.pos.x-boss.pos.x)+rnd(-.6,.6),r=rnd(16,28);b.tx=boss.pos.x+Math.cos(a)*r;b.tz=boss.pos.z+Math.sin(a)*r}
+  // Bosskampf: nur die Mutigen gehen auf den Riesen los, die anderen laufen herum und schießen, wenn er in Reichweite ist
+  if(modeN==='boss'&&!b.brave){if(near)b.tx=b.pos.x+rnd(-6,6),b.tz=b.pos.z+rnd(-6,6);else if(Math.hypot(b.tx-b.pos.x,b.tz-b.pos.z)<3||Math.abs(b.tx)>140||Math.abs(b.tz)>140||Math.random()<.05){b.tx=clamp(b.pos.x+rnd(-30,30),-140,140);b.tz=clamp(b.pos.z+rnd(-30,30),-140,140)}}
+  else if(modeN==='boss'&&boss&&boss.alive){b.view=70;const a=Math.atan2(b.pos.z-boss.pos.z,b.pos.x-boss.pos.x)+rnd(-.6,.6),r=rnd(16,28);b.tx=boss.pos.x+Math.cos(a)*r;b.tz=boss.pos.z+Math.sin(a)*r}
  }
- const chase=b.melee&&b.target&&b.target.alive&&Math.hypot(b.pos.x-storm.x,b.pos.z-storm.z)<storm.r*.95&&(modeN!=='fussball'||b.pos.distanceTo(b.target.pos)<8);
+ const chase=b.melee&&b.target&&b.target.alive&&Math.hypot(b.pos.x-storm.x,b.pos.z-storm.z)<storm.r*.95&&(modeN!=='fussball'||b.pos.distanceTo(b.target.pos)<8)&&(modeN!=='boss'||b.brave);
  if(chase){b.tx=b.target.pos.x;b.tz=b.target.pos.z}
  const run=!chase&&modeN==='fussball'&&footAI(b);
  const dx=b.tx-b.pos.x,dz=b.tz-b.pos.z,l=Math.hypot(dx,dz),sp=l>(chase?1.8:run?.3:1)?(chase||run?6:4.5):0;
