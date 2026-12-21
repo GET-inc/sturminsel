@@ -957,7 +957,7 @@ function tracer(a,b,color=0xfff176){const l=new THREE.Line(new THREE.BufferGeome
 
 function damage(f,n,by){
  if(!f.alive||state!=='play'||friends(f,by)||f.keeper)return; // Torwart kann man nicht ausschalten
- if(f.boss)n*=.75; // der Sturmkoloss bekommt nur drei Viertel des Schadens (Schüsse, Explosionen und Nahkampf)
+ if(f.boss)n*=.65; // der Sturmkoloss bekommt nur 65 % des Schadens (Schüsse, Explosionen und Nahkampf)
  const s=by==='storm'?0:Math.min(f.shield,n);f.shield-=s;f.hp-=n-s;
  if(f===P)hurtT=.4;
  if(f.hp>0){if(f!==P&&by&&by!=='storm'&&!f.target){f.target=by;f.react=.6}return}
@@ -1204,6 +1204,10 @@ function footAI(b){
   // Ball am Fuß: Richtung Tor dribbeln, nah am Tor oder unter Druck gezielt schießen
   const gd=Math.hypot(gx-b.pos.x,b.pos.z),press=[P,...bots].some(f=>f.alive&&f.team!==b.team&&!f.keeper&&Math.hypot(f.pos.x-b.pos.x,f.pos.z-b.pos.z)<4);
   if(foot.held<=0&&(gd<(b.team?26:22)||(press&&gd<42&&Math.random()<.03)))botShoot(b,gx);
+  else if(foot.held<=0&&((press&&Math.random()<.08)||performance.now()>(b.passAt||0))){ // Pass zu einem freien Mitspieler, der weiter vorne steht
+   const t=[P,...bots].filter(f=>f.alive&&f!==b&&f.team===b.team&&!f.keeper&&Math.hypot(gx-f.pos.x,f.pos.z)<gd+8&&Math.hypot(f.pos.x-b.pos.x,f.pos.z-b.pos.z)<30).sort(()=>Math.random()-.5)[0];
+   if(t)passTo(b,t);else{b.passAt=performance.now()+rnd(800,2000);b.tx=gx;b.tz=b.pos.z}
+  }
   else{if(Math.random()<.02)b.sway=rnd(-8,8);b.tx=gx;b.tz=clamp(b.pos.z*.6+(b.sway||0),-FZ+3,FZ-3)}
   return true;
  }
@@ -1247,6 +1251,20 @@ function keeperAI(b,dt){
    foot.owner=b;b.holdT=1.3;foot.ball.v.set(0,0,0);
   }else b.catchCd=.8;
  }
+}
+// Pass flach zu einem Mitspieler (etwas vor ihn, damit er hineinläuft)
+function passTo(b,t){
+ const B=foot.ball,tx=t.pos.x+(t===P?0:Math.sign(t.team?-1:1)*1.5),ex=tx-B.pos.x,ez=t.pos.z-B.pos.z,el=Math.hypot(ex,ez)||1,sp=clamp(el*1.1+4,10,24);
+ foot.owner=null;b.kickCd=.6;B.v.set(ex/el*sp,1.5,ez/el*sp);
+ if(t===P)say('Pass zu dir!');else if(b===P)say('Pass!');
+}
+function pass(){
+ if(!P.alive)return;const B=foot.ball;
+ if(foot.owner!==P&&(Math.hypot(B.pos.x-P.pos.x,B.pos.z-P.pos.z)>2.6||B.pos.y>P.pos.y+2.5)){say('Zu weit weg vom Ball');return}
+ // Pass dorthin, wo du hinzielst: zum Mitspieler in Blickrichtung, sonst flach in diese Richtung
+ const dx=Math.sin(yaw),dz=Math.cos(yaw);let best=null,bs=-1e9;
+ for(const f of bots){if(!f.alive||f.team!==P.team||f.keeper)continue;const ex=f.pos.x-P.pos.x,ez=f.pos.z-P.pos.z,el=Math.hypot(ex,ez)||1,cos=(ex*dx+ez*dz)/el,sc=cos*4-el/30;if(cos>.8&&el<45&&sc>bs){bs=sc;best=f}}
+ if(best)passTo(P,best);else{foot.owner=null;P.kickCd=.5;B.v.set(dx*16,1.5,dz*16);say('Pass!')}
 }
 function keeperPass(b){
  const mates=[P,...bots].filter(f=>f.alive&&f.team===b.team&&f!==b);foot.owner=null;b.catchCd=1.2;
@@ -1342,8 +1360,8 @@ function updateFoot(dt){
   if(o===f||(o&&o.team===f.team))continue;
   if((f.kickCd||0)>0||(o&&foot.held>0)||p.y>f.pos.y+1.6){if(!o){v.x=nx*(f===P&&P.moving?9:4);v.z=nz*(f===P&&P.moving?9:4)}continue}
   if(o===P){P.kickCd=.8;say('Ball verloren!')}else if(o&&o!==P)o.kickCd=.8;
-  if(f===P)say(o?'Ball erobert! '+(isTouch?'„Kick“ schießt':'E schießt'):'Du hast den Ball! '+(isTouch?'„Kick“ schießt, „Sprung“ schießt hoch':'E schießt, Leertaste schießt hoch'));
-  foot.owner=f;foot.held=f===P?.6:.4;f.sway=rnd(-6,6);
+  if(f===P)say(o?'Ball erobert! '+(isTouch?'„Kick“ schießt':'E schießt'):'Du hast den Ball! '+(isTouch?'„Kick“ schießt, „Pass“ passt, „Sprung“ schießt hoch':'E schießt, Q passt, Leertaste schießt hoch'));
+  foot.owner=f;foot.held=f===P?.6:.4;f.sway=rnd(-6,6);f.passAt=performance.now()+rnd(1500,5000);
  }
  B.m.rotation.x+=v.z*dt/BR;B.m.rotation.z-=v.x*dt/BR;if(foot.held>0)foot.held-=dt;
  // Ziellinie: Flugbahn des nächsten Schusses
@@ -1443,8 +1461,8 @@ renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.m
 cam=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,600);
 landN=pickLand();modeN=pickMode();build();camera();renderSkins();
 const bossLife=()=>{const w=WEAPONS.find(x=>x.name===SKINS[save.skin].gun)||WEAPONS[2],dps=w.dmg*w.pellets/w.rate*(1+(w.blast?1:0));return Math.round(Math.max(level().hp*150,dps*40*level().dmg))};
-const intro=()=>({team:'Team gegen Team: Besiegt alle Roten!',boss:'Besiegt den Sturmkoloss! Spring hoch, wenn er stampft.',fussball:'Wer zuerst 3 Tore schießt, gewinnt! '+(isTouch?'„Kick“':'E')+' schießt den Ball.'})[modeN];
-$('go').onclick=e=>{e.target.blur();$('shop').style.display='none';const fresh=state!=='pause';if(fresh){modeN=pickMode();foeN=modeN==='team'?TEAM*2:pickFoes();landN=pickLand();roundLevel=pickLevel();$('sub').textContent=(modeN==='team'?TEAM+' gegen '+TEAM:foeN+' Gegner')+' ('+LEVELS[roundLevel].name+'). Landschaft: '+LANDS[landN].name+'. Der Sturm zieht sich zu. Bleib als Letzter übrig.'}if(state==='over'||(fresh&&builtKey!==modeN+landN+foeN))build();if(fresh){bots.forEach(b=>b.hp=b.maxHp=b.boss?bossLife():level().hp);document.querySelector('#touch [data-k="KeyE"]').textContent=foot?'Kick':'Truhe'}state='play';$('menu').style.display='none';lock();if(fresh&&intro()){say(intro());msgT=5}};
+const intro=()=>({team:'Team gegen Team: Besiegt alle Roten!',boss:'Besiegt den Sturmkoloss! Spring hoch, wenn er stampft.',fussball:'Wer zuerst 3 Tore schießt, gewinnt! '+(isTouch?'„Kick“ schießt, „Pass“ passt.':'E schießt, Q passt.')})[modeN];
+$('go').onclick=e=>{e.target.blur();$('shop').style.display='none';const fresh=state!=='pause';if(fresh){modeN=pickMode();foeN=modeN==='team'?TEAM*2:pickFoes();landN=pickLand();roundLevel=pickLevel();$('sub').textContent=(modeN==='team'?TEAM+' gegen '+TEAM:foeN+' Gegner')+' ('+LEVELS[roundLevel].name+'). Landschaft: '+LANDS[landN].name+'. Der Sturm zieht sich zu. Bleib als Letzter übrig.'}if(state==='over'||(fresh&&builtKey!==modeN+landN+foeN))build();if(fresh){bots.forEach(b=>b.hp=b.maxHp=b.boss?bossLife():level().hp);document.querySelector('#touch [data-k="KeyE"]').textContent=foot?'Kick':'Truhe';document.querySelector('#touch [data-k="KeyQ"]').textContent=foot?'Pass':'Wand'}state='play';$('menu').style.display='none';lock();if(fresh&&intro()){say(intro());msgT=5}};
 renderer.domElement.addEventListener('mousedown',e=>{if(state!=='play')return;if(e.button===0){if(!document.pointerLockElement)lock();mouse=true}});
 addEventListener('mouseup',e=>{if(e.button===0)mouse=false});
 addEventListener('contextmenu',e=>e.preventDefault());
@@ -1465,7 +1483,7 @@ function press(code){
  else if(n>0&&P.owned[n]){P.weapon=n;P.reloadT=0}
  if(code==='KeyR')reload();
  if(code==='KeyE'){if(foot)kick();else openChest()}
- if(code==='KeyQ')construct(false);
+ if(code==='KeyQ'){if(foot)pass();else construct(false)}
  if(code==='KeyC')construct(true);
  if(code==='KeyH'&&P.med&&P.hp<100){P.med--;P.hp=Math.min(100,P.hp+60);say('Medikit benutzt')}
  if(code==='KeyP'||code==='Escape')pause();
