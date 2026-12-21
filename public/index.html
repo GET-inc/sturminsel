@@ -1206,8 +1206,8 @@ function footAI(b){
   const gd=Math.hypot(gx-b.pos.x,b.pos.z),press=[P,...bots].some(f=>f.alive&&f.team!==b.team&&!f.keeper&&Math.hypot(f.pos.x-b.pos.x,f.pos.z-b.pos.z)<4);
   if(foot.held<=0&&(gd<(b.team?26:22)||(press&&gd<42&&Math.random()<.03)))botShoot(b,gx);
   else if(foot.held<=0&&((press&&Math.random()<.08)||performance.now()>(b.passAt||0))){ // Pass zu einem freien Mitspieler, der weiter vorne steht
-   const t=[P,...bots].filter(f=>f.alive&&f!==b&&f.team===b.team&&!f.keeper&&Math.hypot(gx-f.pos.x,f.pos.z)<gd+8&&Math.hypot(f.pos.x-b.pos.x,f.pos.z-b.pos.z)<30).sort(()=>Math.random()-.5)[0];
-   if(t)passTo(b,t);else{b.passAt=performance.now()+rnd(800,2000);b.tx=gx;b.tz=b.pos.z}
+   const t=[P,...bots].filter(f=>f.alive&&f!==b&&f.team===b.team&&!f.keeper&&Math.hypot(gx-f.pos.x,f.pos.z)<gd+20&&Math.hypot(f.pos.x-b.pos.x,f.pos.z-b.pos.z)<40).sort(()=>Math.random()-.5)[0];
+   if(t)passTo(b,t);else{b.passAt=performance.now()+rnd(400,900);b.tx=gx;b.tz=b.pos.z}
   }
   else{if(Math.random()<.02)b.sway=rnd(-8,8);b.tx=gx;b.tz=clamp(b.pos.z*.6+(b.sway||0),-FZ+3,FZ-3)}
   return true;
@@ -1216,6 +1216,10 @@ function footAI(b){
  if(!(o&&o.team===b.team)&&mates.every(f=>dist(f)>=dist(b))){
   if(o){b.tx=bp.x;b.tz=bp.z;return true} // Gegner hat den Ball: hinlaufen und wegschnappen
   b.tx=bp.x;b.tz=bp.z;return true;
+ }
+ if(o&&o.team===b.team&&o!==P){ // Mitspieler hat den Ball: frei laufen und anbieten, schräg vor ihm
+  const k=mates.filter(f=>f!==P&&f!==o).indexOf(b),side=k%2?1:-1;
+  b.tx=clamp(o.pos.x+Math.sign(gx)*rnd(6,12),-FX+3,FX-3);b.tz=clamp(o.pos.z+side*rnd(8,13),-FZ+3,FZ-3);return true;
  }
  if(mates.filter(f=>f!==P).indexOf(b)===0){b.tx=-gx+(bp.x+gx)*.35;b.tz=bp.z*.5}
  else{b.tx=clamp(bp.x+Math.sign(gx)*10,-FX+3,FX-3);b.tz=bp.z>0?bp.z-10:bp.z+10}
@@ -1362,7 +1366,7 @@ function updateFoot(dt){
   if((f.kickCd||0)>0||(o&&foot.held>0)||p.y>f.pos.y+1.6){if(!o){v.x=nx*(f===P&&P.moving?9:4);v.z=nz*(f===P&&P.moving?9:4)}continue}
   if(o===P){P.kickCd=.8;say('Ball verloren!')}else if(o&&o!==P)o.kickCd=.8;
   if(f===P)say(o?'Ball erobert! '+(isTouch?'„Kick“ schießt':'E schießt'):'Du hast den Ball! '+(isTouch?'„Kick“ schießt, „Pass“ passt, „Sprung“ schießt hoch':'E schießt, Q passt, Leertaste schießt hoch'));
-  foot.owner=f;foot.held=f===P?.6:.4;f.sway=rnd(-6,6);f.passAt=performance.now()+rnd(1500,5000);
+  foot.owner=f;foot.held=f===P?.6:.4;f.sway=rnd(-6,6);f.passAt=performance.now()+rnd(700,2000);
  }
  B.m.rotation.x+=v.z*dt/BR;B.m.rotation.z-=v.x*dt/BR;if(foot.held>0)foot.held-=dt;
  // Ziellinie: Flugbahn des nächsten Schusses
