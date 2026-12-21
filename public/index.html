@@ -30,6 +30,7 @@ canvas{display:block}
 #stats{left:10px;bottom:10px;width:230px}
 .bar{height:12px;background:#0008;border-radius:6px;margin:3px 0 6px;overflow:hidden}.bar i{display:block;height:100%}
 #inv{right:10px;bottom:10px;text-align:right}#inv b{color:#ffd54a}
+#leave{position:fixed;left:16px;bottom:16px;z-index:30;padding:12px 22px;font-size:17px;font-weight:700;background:#e53935;color:#fff;border:0;border-radius:10px;cursor:pointer}#leave[hidden]{display:none}
 #coins{top:188px;right:10px;padding:4px 10px;font-size:14px;font-weight:600;color:#ffd54a;z-index:6;pointer-events:none;white-space:nowrap}
 .touch #coins{top:114px;right:8px;font-size:12px;padding:3px 8px}
 #cross{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-4px;border:1px solid #fff;border-radius:50%;pointer-events:none}
@@ -113,6 +114,7 @@ canvas{touch-action:none}
 <div class="p" id="inv"></div>
 <div class="p" id="coins" aria-label="Münzen"></div>
 <div id="msg"></div>
+<button id="leave" hidden>Verlassen</button>
 <div id="touch">
 <div id="stick"><div id="knob"></div></div>
 <button data-k="Fire" style="right:20px;bottom:78px;width:80px;height:80px;background:rgba(200,50,40,.75);font-size:15px">Feuer</button>
@@ -155,7 +157,7 @@ canvas{touch-action:none}
 <div id="shop"><h2>Shop</h2><p>Münzen: <b id="money">0</b> · 50 pro besiegtem Gegner · Münzen bleiben auch nach der Runde gespeichert · Das Spiel ist angehalten.</p><button id="close">Zurück zum Spiel</button><div id="list"></div></div>
 <div id="menu">
 <h1>STURMINSEL</h1>
-<div id="ver" style="font-size:12px;opacity:.6">Version 21.12.2026, 13:50 Uhr</div>
+<div id="ver" style="font-size:12px;opacity:.6">Version 21.12.2026, 14:05 Uhr</div>
 <div id="sub">40 Gegner. Eine Insel. Der Sturm zieht sich zu. Bleib als Letzter übrig.</div>
 <div id="result" hidden></div>
 <div id="records"></div>
@@ -956,7 +958,7 @@ function trace(o,d,range,shooter){
 }
 function tracer(a,b,color=0xfff176){const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints([a,b]),new THREE.LineBasicMaterial({color}));scene.add(l);tracers.push({l,t:.06})}
 
-let bossHit=0;
+let bossHit=0,spec=null; // spec: Bot, dem du nach deinem Ausscheiden bei Team gegen Team zuschaust
 function damage(f,n,by){
  if(!f.alive||state!=='play'||friends(f,by)||f.keeper)return; // Torwart kann man nicht ausschalten
  if(f.boss){n*=.7;if(by===P)bossHit=.12} // der Sturmkoloss bekommt nur 70 % des Schadens; Treffer von dir lassen den Balken aufblitzen (Schüsse, Explosionen und Nahkampf)
@@ -971,6 +973,15 @@ function damage(f,n,by){
  if(modeN==='fussball'){f.respawn=3;if(f===P)say('Ausgeschaltet! In 3 Sekunden bist du wieder da.');return}
  if(f.boss){if(P.alive)end(true,1);return}
  const left=bots.filter(b=>b.alive).length,foes=bots.filter(b=>b.alive&&!friends(b,P)).length;
+ if(modeN==='team'){
+  // Team gegen Team: wenn du ausscheidest, geht es weiter und du schaust zu, bis ein Team keinen mehr hat
+  const mine=bots.filter(b=>b.alive&&b.team===0).length;
+  if(!foes){end(true,1);return}
+  if(!mine&&!P.alive){end(false,left+1);return}
+  if(f===P){spec=null;$('leave').hidden=false;document.exitPointerLock&&document.exitPointerLock();say('Du bist ausgeschieden. Du schaust deinem Team zu. Unten links: Verlassen.');return}
+  if(modeN!=='boss'&&Math.random()<.25)addChest(f.pos.x,f.pos.z,floorAt(f));
+  return;
+ }
  if(f===P){end(false,left+1);return}
  if(modeN!=='boss'&&Math.random()<.25)addChest(f.pos.x,f.pos.z,floorAt(f));
  if(!foes&&P.alive)end(true,1);
@@ -1003,7 +1014,7 @@ function renderRecords(){
  $('records').innerHTML=n&&b?`<div><small>Beste Runde</small><b>${+b.p} Punkte</b><small>Platz ${+b.pl}, ${+b.k} Abschüsse</small></div><div><small>Schnellster Sieg</small><b>${f?fmt(+f.t):'–'}</b><small>${f?(+f.k)+' Abschüsse':'noch kein Sieg'}</small></div><div><small>Runden gespielt</small><b>${+n}</b><small>${+save.wins} Siege</small></div><p id="rnote">Punkte: Platz bis 70, Abschüsse bis 30, mal Schwierigkeit (Easy ×0,5 bis Extrem schwer ×2). Rekorde werden auf diesem Gerät gespeichert.</p>`:'';
 }
 function end(win,place,draw){
- state='over';
+ state='over';$('leave').hidden=true;spec=null;
  if(modeN==='solo'){if(win){save.wins++;persist()}recordRound(win,place)}
  else{
   const bonus=win?(modeN==='boss'?200:100):0;save.played=(save.played||0)+1;if(bonus)save.coinsGot=(+save.coinsGot||0)+bonus;persist();
@@ -1022,6 +1033,7 @@ function end(win,place,draw){
 function say(t){$('msg').textContent=t;msgT=2}
 
 function attack(){
+ if(!P.alive)return;
  const w=WEAPONS[P.weapon],i=P.weapon,gun=!w.melee;
  if(P.cd>0||P.reloadT>0)return;
  if(gun&&P.ammo[i]<=0){reload();return}
@@ -1278,9 +1290,11 @@ function pass(){
 }
 function keeperPass(b){
  const mates=[P,...bots].filter(f=>f.alive&&f.team===b.team&&f!==b);foot.owner=null;b.catchCd=1.2;
- const B=foot.ball,t=mates.length?mates[Math.floor(Math.random()*mates.length)]:null;
- const ex=(t?t.pos.x:0)-B.pos.x,ez=(t?t.pos.z:0)-B.pos.z,el=Math.hypot(ex,ez)||1,sp=clamp(el*.9,10,26);
- B.v.set(ex/el*sp,clamp(el*.25,3,9),ez/el*sp);
+ // weiter Abstoß: am liebsten zu einem Mitspieler weit vorne (bis über die Mittellinie), der Ball fliegt im Bogen genau zu ihm
+ const s=b.team?-1:1,fw=mates.filter(f=>!f.keeper).sort((a,c)=>c.pos.x*s-a.pos.x*s),B=foot.ball;
+ const t=fw.length?fw[Math.random()<.7?0:Math.min(fw.length-1,1+Math.floor(Math.random()*2))]:null;
+ const ex=(t?t.pos.x+s*2:0)-B.pos.x,ez=(t?t.pos.z:0)-B.pos.z,el=Math.hypot(ex,ez)||1,sp=clamp(el*.75,12,30),ft=el/sp;
+ B.v.set(ex/el*sp,clamp(G*ft/2,3,16),ez/el*sp);
  if(t===P)say('Der Torwart passt dir den Ball zu!');
 }
 function bossAI(b,dt){
@@ -1399,7 +1413,7 @@ function updateStorm(dt){
 function update(dt){
  time+=dt;P.cd-=dt;
  if(foot){updateFoot(dt);if(state!=='play')return}
- if(!P.alive)camera();else{
+ if(!P.alive){if(modeN==='team')watch(dt);camera()}else{
  if(P.reloadT>0){P.reloadT-=dt;if(P.reloadT<=0){const i=P.weapon,n=Math.min(WEAPONS[i].mag-P.ammo[i],P.reserve[i]);P.ammo[i]+=n;P.reserve[i]-=n}}
  const f=(keys.KeyW?1:0)-(keys.KeyS?1:0)-joy.y,r=(keys.KeyD?1:0)-(keys.KeyA?1:0)+joy.x,len=Math.hypot(f,r),sp=(gliding?13:keys.ShiftLeft||Math.hypot(joy.x,joy.y)>.95?10:6.5)*SKINS[save.skin].speed/Math.max(1,len);
  const sin=Math.sin(yaw),cos=Math.cos(yaw);P.moving=len>0;
@@ -1427,10 +1441,16 @@ function update(dt){
  for(let i=tracers.length-1;i>=0;i--){const tr=tracers[i];if(tr.grow){tr.age=(tr.age||0)+dt;tr.l.scale.setScalar(1+tr.grow*tr.age/.45);tr.l.material.opacity=.8*Math.max(0,1-tr.age/.45)}if((tr.t-=dt)<=0){const l=tr.l;scene.remove(l);l.geometry.dispose();l.material.dispose();tracers.splice(i,1)}}
 }
 const zooming=()=>drawing;
+// Zuschauen: folgt einem lebenden Mitspieler (sonst irgendeinem Bot) und dreht sich mit ihm
+function watch(dt){
+ if(!spec||!spec.alive)spec=bots.find(b=>b.alive&&b.team===0)||bots.find(b=>b.alive)||null;
+ if(!spec)return;let d=spec.g.rotation.y-yaw;d=Math.atan2(Math.sin(d),Math.cos(d));yaw+=d*Math.min(1,dt*3);pitch=-.2;
+}
 function camera(){
  const dir=new THREE.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch));
  const right=new THREE.Vector3(-Math.cos(yaw),0,Math.sin(yaw));
- const pivot=P.pos.clone().add(new THREE.Vector3(0,2.1*P.g.scale.x,0)).addScaledVector(right,P.g.scale.x>1?P.g.scale.x*2.1:.9);
+ const F=!P.alive&&spec&&spec.alive?spec:P;
+ const pivot=F.pos.clone().add(new THREE.Vector3(0,2.1*P.g.scale.x,0)).addScaledVector(right,P.g.scale.x>1?P.g.scale.x*2.1:.9);
  const back=dir.clone().negate();let d=(zooming()?3.5:6)*P.g.scale.x;
  for(const b of boxes)d=Math.min(d,Math.max(1,rayBox(pivot,back,b)-.3));
  cam.position.copy(pivot).addScaledVector(back,d);cam.position.y=Math.max(.3,cam.position.y);
@@ -1464,7 +1484,7 @@ function hud(){
  else if(msgT<=0)$('msg').textContent='';
  if(state==='play'&&!P.ground&&wingClosed&&P.vy<0&&P.pos.y-floorAt(P)>5)$('msg').textContent=isTouch?'Tippe „Sprung“ zum Gleiten':'Leertaste zum Gleiten';
 }
-function lock(){if(isTouch)return;try{const r=renderer.domElement.requestPointerLock();r&&r.catch&&r.catch(()=>{})}catch(e){}}
+function lock(){if(isTouch||(P&&!P.alive))return;try{const r=renderer.domElement.requestPointerLock();r&&r.catch&&r.catch(()=>{})}catch(e){}}
 function pause(){state='pause';$('result').hidden=true;$('wardrobe').hidden=$('wardrobe2').hidden=$('sshopBtn').hidden=true;mouse=false;drawing=false;keys={};resetTouch();$('menu').style.display='flex';$('sub').textContent='Pause';$('go').textContent='Weiter';document.exitPointerLock&&document.exitPointerLock()}
 
 renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);document.body.prepend(renderer.domElement);
@@ -1472,12 +1492,13 @@ cam=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,600);
 landN=pickLand();modeN=pickMode();build();camera();renderSkins();
 const bossLife=()=>{const w=WEAPONS.find(x=>x.name===SKINS[save.skin].gun)||WEAPONS[2],dps=w.dmg*w.pellets/w.rate*(1+(w.blast?1:0));return Math.round(Math.max(level().hp*50,dps*18*level().dmg))};
 const intro=()=>({team:'Team gegen Team: Besiegt alle Roten!',boss:'Besiegt den Sturmkoloss! Spring hoch, wenn er stampft.',fussball:'Wer zuerst 3 Tore schießt, gewinnt! '+(isTouch?'„Kick“ schießt, „Pass“ passt.':'E schießt, Q passt.')})[modeN];
+$('leave').onclick=e=>{e.stopPropagation();if(state!=='play')return;end(false,bots.filter(b=>b.alive).length+1);$('sub').textContent='Du hast das Spiel verlassen. Ausgeschaltete Gegner: '+P.kills};
 $('go').onclick=e=>{e.target.blur();$('shop').style.display='none';const fresh=state!=='pause';if(fresh){modeN=pickMode();foeN=modeN==='team'?TEAM*2:pickFoes();landN=pickLand();roundLevel=pickLevel();$('sub').textContent=(modeN==='team'?TEAM+' gegen '+TEAM:foeN+' Gegner')+' ('+LEVELS[roundLevel].name+'). Landschaft: '+LANDS[landN].name+'. Der Sturm zieht sich zu. Bleib als Letzter übrig.'}if(state==='over'||(fresh&&builtKey!==modeN+landN+foeN))build();if(fresh){bots.forEach(b=>b.hp=b.maxHp=b.boss?bossLife():level().hp);document.querySelector('#touch [data-k="KeyE"]').textContent=foot?'Kick':'Truhe';document.querySelector('#touch [data-k="KeyQ"]').textContent=foot?'Pass':'Wand'}state='play';$('menu').style.display='none';lock();if(fresh&&intro()){say(intro());msgT=5}};
 renderer.domElement.addEventListener('mousedown',e=>{if(state!=='play')return;if(e.button===0){if(!document.pointerLockElement)lock();mouse=true}});
 addEventListener('mouseup',e=>{if(e.button===0)mouse=false});
 addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('mousemove',e=>{if(state==='play'&&(document.pointerLockElement||e.buttons&2)){const k=cam.fov/70;yaw-=e.movementX*.0025*k;pitch=clamp(pitch-e.movementY*.0025*k,-1.2,1)}});
-document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&state==='play')pause()});
+document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&state==='play'&&P.alive)pause()});
 $('close').onclick=e=>{e.target.blur();closeShop()};
 addEventListener('wheel',e=>{if(state==='play')cycle(e.deltaY>0?1:-1)});
 addEventListener('keydown',e=>{
