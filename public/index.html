@@ -155,6 +155,7 @@ canvas{touch-action:none}
 <div id="shop"><h2>Shop</h2><p>Münzen: <b id="money">0</b> · 50 pro besiegtem Gegner · Münzen bleiben auch nach der Runde gespeichert · Das Spiel ist angehalten.</p><button id="close">Zurück zum Spiel</button><div id="list"></div></div>
 <div id="menu">
 <h1>STURMINSEL</h1>
+<div id="ver" style="font-size:12px;opacity:.6">Version 21.12.2026, 11:40 Uhr</div>
 <div id="sub">40 Gegner. Eine Insel. Der Sturm zieht sich zu. Bleib als Letzter übrig.</div>
 <div id="result" hidden></div>
 <div id="records"></div>
@@ -1175,7 +1176,7 @@ function botAI(b,dt){
   if(modeN==='boss'&&!b.brave){if(near)b.tx=b.pos.x+rnd(-6,6),b.tz=b.pos.z+rnd(-6,6);else if(Math.hypot(b.tx-b.pos.x,b.tz-b.pos.z)<3||Math.abs(b.tx)>140||Math.abs(b.tz)>140||Math.random()<.05){b.tx=clamp(b.pos.x+rnd(-30,30),-140,140);b.tz=clamp(b.pos.z+rnd(-30,30),-140,140)}}
   else if(modeN==='boss'&&boss&&boss.alive){b.view=70;const a=Math.atan2(b.pos.z-boss.pos.z,b.pos.x-boss.pos.x)+rnd(-.6,.6),r=rnd(16,28);b.tx=boss.pos.x+Math.cos(a)*r;b.tz=boss.pos.z+Math.sin(a)*r}
  }
- const chase=b.melee&&b.target&&b.target.alive&&Math.hypot(b.pos.x-storm.x,b.pos.z-storm.z)<storm.r*.95&&(modeN!=='fussball'||b.pos.distanceTo(b.target.pos)<8)&&(modeN!=='boss'||b.brave);
+ const chase=b.melee&&b.target&&b.target.alive&&!(foot&&foot.owner===b)&&Math.hypot(b.pos.x-storm.x,b.pos.z-storm.z)<storm.r*.95&&(modeN!=='fussball'||b.pos.distanceTo(b.target.pos)<8)&&(modeN!=='boss'||b.brave);
  if(chase){b.tx=b.target.pos.x;b.tz=b.target.pos.z}
  const run=!chase&&modeN==='fussball'&&footAI(b);
  const dx=b.tx-b.pos.x,dz=b.tz-b.pos.z,l=Math.hypot(dx,dz),sp=l>(chase?1.8:run?.3:1)?(foot?(b===foot.owner?(b.team?7.2:6):run?(b.team?8.5:6.5):(b.team?6:4.5)):chase||run?6:4.5):0;
@@ -1207,7 +1208,7 @@ function footAI(b){
   if(foot.held<=0&&(gd<(b.team?26:22)||(press&&gd<42&&Math.random()<.03)))botShoot(b,gx);
   else if(foot.held<=0&&((press&&Math.random()<.08)||performance.now()>(b.passAt||0))){ // Pass zu einem freien Mitspieler, der weiter vorne steht
    const t=[P,...bots].filter(f=>f.alive&&f!==b&&f.team===b.team&&!f.keeper&&Math.hypot(gx-f.pos.x,f.pos.z)<gd+20&&Math.hypot(f.pos.x-b.pos.x,f.pos.z-b.pos.z)<40).sort(()=>Math.random()-.5)[0];
-   if(t)passTo(b,t);else{b.passAt=performance.now()+rnd(400,900);b.tx=gx;b.tz=b.pos.z}
+   if(t)passTo(b,t);else{b.passAt=performance.now()+rnd(300,600);b.tx=gx;b.tz=b.pos.z}
   }
   else{if(Math.random()<.02)b.sway=rnd(-8,8);b.tx=gx;b.tz=clamp(b.pos.z*.6+(b.sway||0),-FZ+3,FZ-3)}
   return true;
@@ -1261,7 +1262,7 @@ function keeperAI(b,dt){
 function passTo(b,t){
  const B=foot.ball,tx=t.pos.x+(t===P?0:Math.sign(t.team?-1:1)*1.5),ex=tx-B.pos.x,ez=t.pos.z-B.pos.z,el=Math.hypot(ex,ez)||1,sp=clamp(el*1.1+4,10,24);
  foot.owner=null;b.kickCd=.6;B.v.set(ex/el*sp,1.5,ez/el*sp);
- if(t===P)say('Pass zu dir!');else if(b===P)say('Pass!');
+ if(t===P)say('Pass zu dir!');else if(b===P)say('Pass!');else if(msgT<=0)say(b.team?'Rot passt sich den Ball zu':'Dein Team passt sich den Ball zu');
 }
 function pass(){
  if(!P.alive)return;const B=foot.ball;
@@ -1366,7 +1367,7 @@ function updateFoot(dt){
   if((f.kickCd||0)>0||(o&&foot.held>0)||p.y>f.pos.y+1.6){if(!o){v.x=nx*(f===P&&P.moving?9:4);v.z=nz*(f===P&&P.moving?9:4)}continue}
   if(o===P){P.kickCd=.8;say('Ball verloren!')}else if(o&&o!==P)o.kickCd=.8;
   if(f===P)say(o?'Ball erobert! '+(isTouch?'„Kick“ schießt':'E schießt'):'Du hast den Ball! '+(isTouch?'„Kick“ schießt, „Pass“ passt, „Sprung“ schießt hoch':'E schießt, Q passt, Leertaste schießt hoch'));
-  foot.owner=f;foot.held=f===P?.6:.4;f.sway=rnd(-6,6);f.passAt=performance.now()+rnd(700,2000);
+  foot.owner=f;foot.held=f===P?.6:.4;f.sway=rnd(-6,6);f.passAt=performance.now()+rnd(600,1500);
  }
  B.m.rotation.x+=v.z*dt/BR;B.m.rotation.z-=v.x*dt/BR;if(foot.held>0)foot.held-=dt;
  // Ziellinie: Flugbahn des nächsten Schusses
