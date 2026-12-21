@@ -59,6 +59,7 @@ canvas{touch-action:none}
 #skins{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:720px}
 #skins button{margin:0;padding:6px 10px;font-size:13px;background:#e8edf5}#skins button.on{background:#ffd54a;outline:3px solid #fff}#skins button:disabled{opacity:.5;cursor:default}#skins small{display:block;font-weight:400}
 #foes,#lands{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:10px}#foes button,#lands button{margin:0;padding:10px 18px;font-size:16px;background:#e8edf5}#foes button.on,#lands button.on{background:#ffd54a;outline:3px solid #fff}
+#plus,#allies{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:10px}#plus button,#allies button{margin:0;padding:10px 18px;font-size:16px;background:#e8edf5}#plus small,#allies small{display:block;font-size:12px;font-weight:400}#plus button.on,#allies button.on{background:#ffd54a;outline:3px solid #fff}
 #levels{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 #levels button{margin:0;padding:10px 18px;font-size:16px;background:#e8edf5}#levels small{display:block;font-size:12px;font-weight:400}#levels button.on{background:#ffd54a;outline:3px solid #fff}
 #wardrobe p{margin:10px 0 8px}
@@ -158,7 +159,7 @@ canvas{touch-action:none}
 <div id="shop"><h2>Shop</h2><p>Münzen: <b id="money">0</b> · 50 pro besiegtem Gegner · Münzen bleiben auch nach der Runde gespeichert · Das Spiel ist angehalten.</p><button id="close">Zurück zum Spiel</button><div id="list"></div></div>
 <div id="menu">
 <h1>STURMINSEL</h1>
-<div id="ver" style="font-size:12px;opacity:.6">Version 21.12.2026, 14:30 Uhr</div>
+<div id="ver" style="font-size:12px;opacity:.6">Version 21.12.2026, 14:45 Uhr</div>
 <div id="sub">40 Gegner. Eine Insel. Der Sturm zieht sich zu. Bleib als Letzter übrig.</div>
 <div id="result" hidden></div>
 <div id="records"></div>
@@ -573,7 +574,7 @@ const MODE_KEYS=Object.keys(MODES);
 let modeN='solo',builtKey='',boss=null,foot=null;
 const pickMode=()=>MODES[save.mode]?save.mode:'solo';
 const TEAM=15; // Team gegen Team: 15 gegen 15 (du + 14 Mitspieler gegen 15), Gegner wahlweise 0, 5 oder 10 mehr
-const pickPlus=()=>[0,5,10].includes(save.teamPlus)?save.teamPlus:0;
+const pickPlus=()=>save.teamPlus===-1?[0,5,10][Math.floor(Math.random()*3)]:[0,5,10].includes(save.teamPlus)?save.teamPlus:0;
 const BOT_GUNS=[2,10,11,12,13,14,15,16,17,18,24,25,26,27,28];
 const stormy=()=>modeN==='solo'||modeN==='team';
 const friends=(a,b)=>!!a&&!!b&&a!==b&&a.team!=null&&a.team===b.team;
@@ -770,7 +771,7 @@ function renderLevels(){
  const fixed=pickMode()!=='solo';$('foesL').hidden=fixed;$('foes').style.display=fixed?'none':'';
  const isTeam=pickMode()==='team';$('plusL').hidden=!isTeam;$('plus').style.display=isTeam?'':'none';
  const pl=$('plus');pl.innerHTML='';
- [[0,'gleich viele'],[5,'5 mehr als ihr'],[10,'10 mehr als ihr']].forEach(([n,t])=>{const b=document.createElement('button');b.innerHTML=`${TEAM} gegen ${TEAM+n}<small>${t}</small>`;if(n===pickPlus())b.className='on';b.onclick=()=>{save.teamPlus=n;persist();renderLevels();if(state!=='pause'&&modeN==='team'){foeN=TEAM*2+n;build();camera()}};pl.append(b)});
+ [[0,'gleich viele'],[5,'5 mehr als ihr'],[10,'10 mehr als ihr'],[-1,'eins davon']].forEach(([n,t])=>{const b=document.createElement('button');b.innerHTML=n<0?`Zufall 🎲<small>${t}</small>`:`${TEAM} gegen ${TEAM+n}<small>${t}</small>`;if(n===([0,5,10,-1].includes(save.teamPlus)?save.teamPlus:0))b.className='on';b.onclick=()=>{save.teamPlus=n;persist();renderLevels()};pl.append(b)});
  const isBoss=pickMode()==='boss';$('alliesL').hidden=!isBoss;$('allies').style.display=isBoss?'':'none';
  const al=$('allies');al.innerHTML='';
  [[10,'Riese etwas schwächer'],[15,'Riese etwas stärker']].forEach(([n,t])=>{const b=document.createElement('button');b.innerHTML=`${n} Mitspieler<small>${t}</small>`;if(n===pickAllies())b.className='on';b.onclick=()=>{save.allies=n;persist();renderLevels();if(state!=='pause'&&modeN==='boss'){foeN=n;build();camera()}};al.append(b)});
@@ -867,7 +868,7 @@ function build(){
  }
  bots=[];
  // Wer mitspielt: team 0 = dein Team (blau), team 1 = Gegner (rot), ohne team = jeder gegen jeden
- const plan=modeN==='team'?[...Array(TEAM-1).fill(0),...Array(TEAM+pickPlus()).fill(1)]:modeN==='boss'?Array(pickAllies()).fill(0):modeN==='fussball'?[0,0,1,1,1,0,1]:Array(foeN).fill(undefined);
+ const plan=modeN==='team'?[...Array(TEAM-1).fill(0),...Array(clamp(foeN-TEAM,TEAM,TEAM+10)).fill(1)]:modeN==='boss'?Array(pickAllies()).fill(0):modeN==='fussball'?[0,0,1,1,1,0,1]:Array(foeN).fill(undefined);
  const homes=[[-28,11],[-28,-11],[14,0],[28,11],[28,-11],[-FX+1.5,0],[FX-1.5,0]];
  const gunOrder=[...BOT_GUNS].sort(()=>Math.random()-.5),tIdx=[0,0]; // Team gegen Team: beide Teams bekommen dieselbe Waffenmischung
  plan.forEach((team,i)=>{
@@ -1203,11 +1204,20 @@ function botAI(b,dt){
  }
  const chase=b.melee&&b.target&&b.target.alive&&!(foot&&foot.owner===b)&&Math.hypot(b.pos.x-storm.x,b.pos.z-storm.z)<storm.r*.95&&(modeN!=='fussball'||b.pos.distanceTo(b.target.pos)<8)&&(modeN!=='boss'||b.brave);
  if(chase){b.tx=b.target.pos.x;b.tz=b.target.pos.z}
+ if(b.ghostT>0){b.tx=b.ex;b.tz=b.ez} // raus aus dem Haus
  const run=!chase&&modeN==='fussball'&&footAI(b);
  const dx=b.tx-b.pos.x,dz=b.tz-b.pos.z,l=Math.hypot(dx,dz),sp=l>(chase?1.8:run?.3:1)?(foot?(b===foot.owner?(b.team?7.2:6):run?(b.team?8.5:6.5):(b.team?6:4.5)):chase||run?6:4.5):0;
  const px=b.pos.x,pz=b.pos.z;
  move(b,dx/(l||1)*sp,dz/(l||1)*sp,dt);
  if(sp&&b.ground&&Math.hypot(b.pos.x-px,b.pos.z-pz)<sp*dt*.4){b.vy=8;if(Math.random()<.03){b.tx=b.pos.x+rnd(-15,15);b.tz=b.pos.z+rnd(-15,15)}}
+ // nicht in Häusern festsitzen: alle 5 s prüfen, ob der Bot vorangekommen ist; wenn zweimal nicht, geht er kurz durch Wände nach draußen
+ if(b.ghostT>0&&(b.ghostT-=dt)<=0)b.ghost=false;
+ if((b.stuckT=(b.stuckT||0)+dt)>5){
+  const moved=b.sx==null?99:Math.hypot(b.pos.x-b.sx,b.pos.z-b.sz);b.stuckT=0;b.sx=b.pos.x;b.sz=b.pos.z;
+  if(sp&&moved<5&&!foot){b.stuckN=(b.stuckN||0)+1;const [x,z]=freeSpot(135);b.tx=clamp(b.pos.x+(x-b.pos.x)*.2,-140,140);b.tz=clamp(b.pos.z+(z-b.pos.z)*.2,-140,140);
+   if(b.stuckN>=2){const a=Math.random()*Math.PI*2;b.ghost=true;b.ghostT=3;b.stuckN=0;b.ex=clamp(b.pos.x+Math.cos(a)*16,-140,140);b.ez=clamp(b.pos.z+Math.sin(a)*16,-140,140)}}
+  else b.stuckN=0;
+ }
  const t=b.target;
  if(t&&t.alive){
   b.g.rotation.y=Math.atan2(t.pos.x-b.pos.x,t.pos.z-b.pos.z);
@@ -1511,7 +1521,7 @@ landN=pickLand();modeN=pickMode();build();camera();renderSkins();
 const bossLife=()=>{const w=WEAPONS.find(x=>x.name===SKINS[save.skin].gun)||WEAPONS[2],dps=w.dmg*w.pellets/w.rate*(1+(w.blast?1:0));return Math.round(Math.max(level().hp*50,dps*18*level().dmg)*bossPow())};
 const intro=()=>({team:'Team gegen Team: Besiegt alle Roten!',boss:'Besiegt den Sturmkoloss! Spring hoch, wenn er stampft.',fussball:'Wer zuerst 3 Tore schießt, gewinnt! '+(isTouch?'„Kick“ schießt, „Pass“ passt.':'E schießt, Q passt.')})[modeN];
 $('leave').onclick=e=>{e.stopPropagation();if(state!=='play')return;end(false,bots.filter(b=>b.alive).length+1);$('sub').textContent='Du hast das Spiel verlassen. Ausgeschaltete Gegner: '+P.kills};
-$('go').onclick=e=>{e.target.blur();$('shop').style.display='none';const fresh=state!=='pause';if(fresh){modeN=pickMode();foeN=modeN==='team'?TEAM*2+pickPlus():modeN==='boss'?pickAllies():pickFoes();landN=pickLand();roundLevel=pickLevel();$('sub').textContent=(modeN==='team'?TEAM+' gegen '+(TEAM+pickPlus()):modeN==='boss'?'Du + '+foeN+' Mitspieler gegen den Riesen':foeN+' Gegner')+' ('+LEVELS[roundLevel].name+'). Landschaft: '+LANDS[landN].name+'. Der Sturm zieht sich zu. Bleib als Letzter übrig.'}if(state==='over'||(fresh&&builtKey!==modeN+landN+foeN))build();if(fresh){bots.forEach(b=>b.hp=b.maxHp=b.boss?bossLife():level().hp);document.querySelector('#touch [data-k="KeyE"]').textContent=foot?'Kick':'Truhe';document.querySelector('#touch [data-k="KeyQ"]').textContent=foot?'Pass':'Wand'}state='play';$('menu').style.display='none';lock();if(fresh&&intro()){say(intro());msgT=5}};
+$('go').onclick=e=>{e.target.blur();$('shop').style.display='none';const fresh=state!=='pause';if(fresh){modeN=pickMode();foeN=modeN==='team'?TEAM*2+pickPlus():modeN==='boss'?pickAllies():pickFoes();landN=pickLand();roundLevel=pickLevel();$('sub').textContent=(modeN==='team'?TEAM+' gegen '+(foeN-TEAM):modeN==='boss'?'Du + '+foeN+' Mitspieler gegen den Riesen':foeN+' Gegner')+' ('+LEVELS[roundLevel].name+'). Landschaft: '+LANDS[landN].name+'. Der Sturm zieht sich zu. Bleib als Letzter übrig.'}if(state==='over'||(fresh&&builtKey!==modeN+landN+foeN))build();if(fresh){bots.forEach(b=>b.hp=b.maxHp=b.boss?bossLife():level().hp);document.querySelector('#touch [data-k="KeyE"]').textContent=foot?'Kick':'Truhe';document.querySelector('#touch [data-k="KeyQ"]').textContent=foot?'Pass':'Wand'}state='play';$('menu').style.display='none';lock();if(fresh&&intro()){say(intro());msgT=5}};
 renderer.domElement.addEventListener('mousedown',e=>{if(state!=='play')return;if(!P.alive&&modeN==='team'){nextSpec();return}if(e.button===0){if(!document.pointerLockElement)lock();mouse=true}});
 addEventListener('mouseup',e=>{if(e.button===0)mouse=false});
 addEventListener('contextmenu',e=>e.preventDefault());
