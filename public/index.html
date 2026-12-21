@@ -1211,7 +1211,10 @@ function footAI(b){
 }
 // gezielter Schuss eines Bots: wie beim Spieler auf einer Flugbahn, genau aufs Tor (die Linie sieht man nur bei sich selbst)
 function botShoot(b,gx){
- const B=foot.ball,tz=rnd(-GW+.8,GW-.8),h=rnd(.6,2.6),ex=gx+Math.sign(gx)-B.pos.x,ez=tz-B.pos.z,el=Math.hypot(ex,ez)||1,sp=b.team?28:24,t=el/sp;
+ // nicht jeder Schuss sitzt: gute Schüsse gehen in die Ecke, schwächere kommen eher auf den Torwart zu
+ const B=foot.ball,k=bots.find(f=>f.keeper&&f.alive&&f.team!==b.team),good=Math.random()<.45,kz=k?k.pos.z:0;
+ const tz=good?(Math.random()<.5?-1:1)*rnd(GW-2,GW-.6):clamp(kz+rnd(-1.8,1.8),-GW+.8,GW-.8);
+ const h=good?rnd(.6,2.6):rnd(.6,1.8),ex=gx+Math.sign(gx)-B.pos.x,ez=tz-B.pos.z,el=Math.hypot(ex,ez)||1,sp=good?(b.team?28:24):rnd(16,21),t=el/sp;
  B.v.set(ex/el*sp,(h-BR+.5*G*t*t)/t,ez/el*sp);foot.owner=null;b.kickCd=.7;
 }
 // Torwart: bleibt im Strafraum, fängt den Ball mit den Händen (springt auch hoch) und passt ihn dann zu einem Mitspieler
@@ -1222,6 +1225,7 @@ function keeperAI(b,dt){
  let tx=s*(FX-1.5),tz=clamp(bp.z*.4,-GW+.8,GW-.8),sp=4.5;
  if(mine){b.holdT-=dt;tx=b.pos.x;tz=b.pos.z;if(b.holdT<=0)keeperPass(b)}
  else if(inBox(bp.x,bp.z,b.team)&&!(foot.owner&&foot.owner.keeper)){tx=bp.x;tz=bp.z;sp=6.5}
+ else if(!foot.owner&&Math.sign(foot.ball.v.x)===s&&Math.abs(foot.ball.v.x)>6){const v=foot.ball.v;tz=clamp(bp.z+v.z*(tx-bp.x)/v.x,-GW+.6,GW-.6);sp=7} // stellt sich in die Schussbahn
  tx=s>0?clamp(tx,FX-8.6,FX-.6):clamp(tx,-FX+.6,-FX+8.6);tz=clamp(tz,-8.6,8.6);
  const dx=tx-b.pos.x,dz=tz-b.pos.z,l=Math.hypot(dx,dz);
  move(b,l>.3?dx/l*sp:0,l>.3?dz/l*sp:0,dt);
